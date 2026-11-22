@@ -6,6 +6,14 @@
             android:icon="@drawable/ic_home"
             android:title="@string/menu_inicio" />
         <item
+            android:id="@+id/usuario"
+            android:icon="@drawable/ic_person"
+            android:title="@string/usuario"/>
+        <item
+            android:id="@+id/contacto"
+            android:icon="@drawable/ic_person"
+            android:title="@string/contacto" />
+        <item
             android:id="@+id/nav_medicamentos"
             android:icon="@drawable/ic_pill"
             android:title="@string/menu_medicamentos" />

@@ -33,7 +33,6 @@ public class MainActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-
         idUsuario = getIntent().getLongExtra(EXTRA_ID_USUARIO, Sesion.id(this));
         if (idUsuario <= 0) {
             irLogin();
@@ -72,6 +71,7 @@ public class MainActivity extends BaseActivity {
                 drawerLayout.closeDrawers();
                 return true;
             }
+
             if (id == R.id.nav_medicamentos) {
                 abrir(MedicamentoListActivity.class);
                 return true;
