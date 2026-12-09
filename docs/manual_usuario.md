@@ -105,11 +105,12 @@ En el menú lateral elige **Citas médicas**.
 
 ## 7. Mi lista personal
 
-En el menú lateral elige **Mi lista personal**.
+En el menú lateral elige **Mi lista personal**. Se abre el listado de medicamentos
+filtrado por los que has marcado como favoritos.
 
-- Pulsa **+** y elige un medicamento para añadirlo a tu lista.
 - Toca un elemento para abrir su ficha completa.
-- Mantén pulsado un elemento para **editar la nota** personal o **quitarlo** de la lista.
+- En la ficha, activa o desactiva **Añadir a mi lista personal** para añadirlo o
+  quitarlo de la lista.
 
 Cada usuario tiene su propia lista: si entras con `ana@pastillero.es` verás la lista vacía
 aunque Sergio tenga elementos.
@@ -124,8 +125,8 @@ En el menú lateral elige **Ajustes**.
 - **Tema**: sistema, claro u oscuro.
 - **Mi perfil**: cambia tu nombre y tu correo.
 - **Cerrar sesión**: vuelve a la pantalla de acceso.
-- **Borrar mi cuenta**: elimina la cuenta junto con su lista personal y sus citas. Pide
-  confirmación y no se puede deshacer.
+- **Borrar mi cuenta**: elimina la cuenta junto con sus medicamentos, horarios, tomas,
+  alertas, contactos y citas. Pide confirmación y no se puede deshacer.
 
 ## 9. Acerca de
 

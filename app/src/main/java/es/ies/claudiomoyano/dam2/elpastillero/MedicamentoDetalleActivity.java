@@ -5,47 +5,44 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.View;
 import android.widget.Button;
-import android.widget.ProgressBar;
-import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.fragment.app.Fragment;
 
-import com.google.android.material.switchmaterial.SwitchMaterial;
-
-import java.util.List;
-
-import es.ies.claudiomoyano.dam2.elpastillero.adapter.TomaAdapter;
-import es.ies.claudiomoyano.dam2.elpastillero.data.AppDatabase;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Medicamento;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Toma;
-import es.ies.claudiomoyano.dam2.elpastillero.data.TomaDetalle;
-import es.ies.claudiomoyano.dam2.elpastillero.db.DbHelper;
+import es.ies.claudiomoyano.dam2.elpastillero.Fragments.DatosMedicamentoFragment;
+import es.ies.claudiomoyano.dam2.elpastillero.Fragments.FotoMedicamentoFragment;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
+import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
+import es.ies.claudiomoyano.dam2.elpastillero.db.TomaReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
 
 /**
- * Ficha del medicamento: datos, lista personal, tomas y acciones de edición
- * y borrado. También permite registrar nuevas tomas.
+ * Ficha del medicamento con dos pestañas: Datos y Foto.
+ *
+ * <p>La actividad es la dueña del medicamento y del estado de favorito. Los
+ * fragments solo pintan la información y se comunican con la actividad para
+ * cambiar el favorito o recargar los datos. Así el TextView del favorito y el
+ * botón del fragment siempre quedan sincronizados.</p>
  */
 public class MedicamentoDetalleActivity extends BaseActivity
         implements DialogConfirmar.OnConfirmarListener, DialogFechaHora.OnFechaHoraListener {
 
     public static final String EXTRA_ID = "extra_id_medicamento";
 
-    private AppDatabase room;
-    private DbHelper db;
-    private long id;
+    private static final String ESTADO_PESTANA = "estado_pestana";
+    private static final int PESTANA_DATOS = 0;
+    private static final int PESTANA_FOTO = 1;
+
+    private MedicamentoReposity repositorio;
+    private TomaReposity tomaReposity;
+    private long idMedicamento = -1;
+    private long idUsuario = -1;
     private Medicamento medicamento;
-    private TomaAdapter adapter;
-    private TextView txtSinTomas;
-    private SwitchMaterial swFavorito;
-    private boolean cargandoSwitch;
+    private TextView txtFavorito;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,41 +54,25 @@ public class MedicamentoDetalleActivity extends BaseActivity
             getSupportActionBar().setTitle(R.string.detalle_titulo);
         }
 
-        id = getIntent().getLongExtra(EXTRA_ID, -1);
-        room = AppDatabase.get(this);
-        db = new DbHelper(this);
-        txtSinTomas = findViewById(R.id.txtSinTomas);
-        swFavorito = findViewById(R.id.swFavorito);
+        idMedicamento = getIntent().getLongExtra(EXTRA_ID, -1);
+        idUsuario = resolverIdUsuario();
+        repositorio = new MedicamentoReposity(this);
+        tomaReposity = new TomaReposity(this);
 
-        RecyclerView recyclerView = findViewById(R.id.rvTomas);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setNestedScrollingEnabled(false);
-        adapter = new TomaAdapter(this, false, this::marcarToma);
-        recyclerView.setAdapter(adapter);
+        txtFavorito = findViewById(R.id.txtFavorito);
+        Button btnDatos = findViewById(R.id.btnDatos);
+        Button btnFoto = findViewById(R.id.btnFoto);
 
-        swFavorito.setOnCheckedChangeListener((buttonView, checked) -> {
-            if (cargandoSwitch || medicamento == null) {
-                return;
-            }
-            actualizarFavorito(checked);
-        });
+        btnDatos.setOnClickListener(v -> mostrarPestana(PESTANA_DATOS));
+        btnFoto.setOnClickListener(v -> mostrarPestana(PESTANA_FOTO));
 
-        Button btnEditar = findViewById(R.id.btnEditar);
-        Button btnEliminar = findViewById(R.id.btnEliminar);
-        Button btnAnadirToma = findViewById(R.id.btnAnadirToma);
+        // Al girar la pantalla el FragmentManager restaura el fragment visible;
+        // solo se coloca uno nuevo la primera vez.
+        if (savedInstanceState == null) {
+            mostrarPestana(PESTANA_DATOS);
+        }
 
-        btnEditar.setOnClickListener(v -> {
-            if (medicamento == null) {
-                return;
-            }
-            Intent intent = new Intent(this, MedicamentoEdicionActivity.class);
-            intent.putExtra(MedicamentoEdicionActivity.EXTRA_ID, medicamento.id);
-            startActivity(intent);
-        });
-        btnEliminar.setOnClickListener(v -> confirmarBorrado());
-        btnAnadirToma.setOnClickListener(v -> DialogFechaHora
-                .newInstance(System.currentTimeMillis())
-                .show(getSupportFragmentManager(), "fecha_toma"));
+        actualizarTextoFavorito();
     }
 
     @Override
@@ -100,101 +81,114 @@ public class MedicamentoDetalleActivity extends BaseActivity
         cargar();
     }
 
-    private void cargar() {
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(ESTADO_PESTANA, pestanaVisible());
+    }
+
+    private long resolverIdUsuario() {
+        long id = Sesion.id(this);
         if (id <= 0) {
+            id = getIntent().getLongExtra("idUsuario", -1);
+        }
+        if (id <= 0) {
+            id = getIntent().getLongExtra("id", -1);
+        }
+        return id;
+    }
+
+    /** Sustituye el fragment del contenedor por la pestaña indicada. */
+    private void mostrarPestana(int pestana) {
+        Fragment fragment = pestana == PESTANA_FOTO
+                ? FotoMedicamentoFragment.nuevaInstancia(idMedicamento)
+                : DatosMedicamentoFragment.nuevaInstancia(idMedicamento);
+
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.contenedorFragment, fragment)
+                .commit();
+    }
+
+    private int pestanaVisible() {
+        Fragment actual = getSupportFragmentManager()
+                .findFragmentById(R.id.contenedorFragment);
+        return actual instanceof FotoMedicamentoFragment ? PESTANA_FOTO : PESTANA_DATOS;
+    }
+
+    private void cargar() {
+        if (idMedicamento <= 0) {
             Toast.makeText(this, R.string.detalle_no_encontrado, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-        final long idUsuario = Sesion.id(this);
-        AppExecutors.io(() -> {
-            Datos datos = new Datos();
-            datos.medicamento = room.medicamentoDao().porId(id);
-            datos.tomas = room.tomaDao().detallesDe(id);
-            // La consulta a SQLite también se hace fuera del hilo principal.
-            datos.favorito = db.esFavorito(idUsuario, id);
-            return datos;
-        }, datos -> {
-            if (datos == null || isFinishing() || isDestroyed()) {
+        final long id = idMedicamento;
+        AppExecutors.io(() -> repositorio.porId(id), m -> {
+            if (isFinishing() || isDestroyed()) {
                 return;
             }
-            if (datos.medicamento == null) {
+            if (m == null) {
                 Toast.makeText(this, R.string.detalle_no_encontrado, Toast.LENGTH_SHORT).show();
                 finish();
                 return;
             }
-            medicamento = datos.medicamento;
-            mostrar(datos.medicamento, datos.tomas, datos.favorito);
+            medicamento = m;
+            if (getSupportActionBar() != null && !TextUtils.isEmpty(m.nombre)) {
+                getSupportActionBar().setTitle(m.nombre);
+            }
+            actualizarTextoFavorito();
+            notificarFavoritoAlFragment();
         });
     }
 
-    private void mostrar(Medicamento m, List<TomaDetalle> tomas, boolean favorito) {
-        // En la barra superior se muestra el nombre del medicamento: es más útil
-        // que el título fijo y no se recorta en pantallas estrechas.
-        if (getSupportActionBar() != null && !TextUtils.isEmpty(m.nombre)) {
-            getSupportActionBar().setTitle(m.nombre);
+    /** Actualiza el TextView de la actividad con el medicamento favorito. */
+    private void actualizarTextoFavorito() {
+        if (txtFavorito == null) {
+            return;
         }
-
-        TextView txtNombre = findViewById(R.id.txtNombreDetalle);
-        TextView txtPrincipio = findViewById(R.id.txtPrincipioDetalle);
-        TextView txtStock = findViewById(R.id.txtStock);
-        TextView txtDosis = findViewById(R.id.txtDosis);
-        TextView txtEstado = findViewById(R.id.txtEstado);
-        TextView txtFechaInicio = findViewById(R.id.txtFechaInicio);
-        TextView txtNotas = findViewById(R.id.txtNotas);
-        RatingBar rating = findViewById(R.id.ratingDetalle);
-        ProgressBar progreso = findViewById(R.id.pbStockDetalle);
-
-        txtNombre.setText(m.nombre);
-        txtPrincipio.setText(TextUtils.isEmpty(m.principioActivo) ? "" : m.principioActivo);
-        txtStock.setText(getResources().getQuantityString(
-                R.plurals.detalle_stock_valor, m.stock, m.stock, m.stockMinimo));
-        txtDosis.setText(TextUtils.isEmpty(m.dosis) ? getString(R.string.no_disponible) : m.dosis);
-        txtEstado.setText(getString(textoEstado(m.estado)));
-        txtFechaInicio.setText(FechaUtil.fechaHora(m.fechaInicio));
-        txtNotas.setText(TextUtils.isEmpty(m.notas) ? getString(R.string.sin_notas) : m.notas);
-        rating.setRating(m.valoracion);
-
-        progreso.setMax(Math.max(1, Math.max(m.stock, m.stockMinimo)));
-        progreso.setProgress(m.stock);
-
-        cargandoSwitch = true;
-        swFavorito.setChecked(favorito);
-        cargandoSwitch = false;
-
-        adapter.setElementos(tomas);
-        boolean vacio = tomas == null || tomas.isEmpty();
-        txtSinTomas.setVisibility(vacio ? View.VISIBLE : View.GONE);
+        if (medicamento != null && medicamento.favorito) {
+            txtFavorito.setText(getString(R.string.detalle_favorito_actual, medicamento.nombre));
+        } else {
+            txtFavorito.setText(R.string.detalle_favorito_ninguno);
+        }
     }
 
-    private void actualizarFavorito(boolean favorito) {
-        Medicamento m = medicamento;
-        long idUsuario = Sesion.id(this);
-        AppExecutors.io(() -> {
-            m.favorito = favorito;
-            room.medicamentoDao().actualizar(m);
-            if (favorito) {
-                db.anadirFavorito(idUsuario, m.id, m.nombre, "");
-            } else {
-                db.quitarFavorito(idUsuario, m.id);
-            }
-            return true;
-        }, resultado -> {
+    /**
+     * Lo llama el botón Favorito del fragment. La actividad invierte el estado,
+     * actualiza el TextView y lo guarda en la base de datos.
+     */
+    public void cambiarFavorito() {
+        if (medicamento == null) {
+            return;
+        }
+        medicamento.favorito = !medicamento.favorito;
+        actualizarTextoFavorito();
+        notificarFavoritoAlFragment();
+
+        final Medicamento m = medicamento;
+        AppExecutors.io(() -> repositorio.actualizar(m), resultado -> {
         });
     }
 
-    private void marcarToma(TomaDetalle detalle, boolean tomada) {
-        AppExecutors.io(() -> {
-            Toma toma = detalle.toma;
-            toma.tomada = tomada;
-            room.tomaDao().actualizar(toma);
-            if (tomada) {
-                room.medicamentoDao().descontarStock(toma.idMedicamento, toma.cantidad);
-            } else {
-                room.medicamentoDao().devolverStock(toma.idMedicamento, toma.cantidad);
-            }
-            return true;
-        }, resultado -> cargar());
+    public boolean esFavorito() {
+        return medicamento != null && medicamento.favorito;
+    }
+
+    private void notificarFavoritoAlFragment() {
+        Fragment actual = getSupportFragmentManager()
+                .findFragmentById(R.id.contenedorFragment);
+        if (actual instanceof DatosMedicamentoFragment) {
+            ((DatosMedicamentoFragment) actual).actualizarBotonFavorito(esFavorito());
+        }
+    }
+
+    /** Recarga el fragment de datos tras registrar, marcar o borrar una toma. */
+    public void recargarDatos() {
+        Fragment actual = getSupportFragmentManager()
+                .findFragmentById(R.id.contenedorFragment);
+        if (actual instanceof DatosMedicamentoFragment) {
+            ((DatosMedicamentoFragment) actual).recargar();
+        }
     }
 
     private void confirmarBorrado() {
@@ -204,18 +198,11 @@ public class MedicamentoDetalleActivity extends BaseActivity
 
     @Override
     public void onConfirmar() {
-        if (id <= 0) {
+        if (medicamento == null) {
             return;
         }
-        final long idBorrar = id;
-        AppExecutors.io(() -> {
-            Medicamento m = room.medicamentoDao().porId(idBorrar);
-            if (m != null) {
-                room.medicamentoDao().borrar(m);
-            }
-            db.borrarFavoritosDeMedicamento(idBorrar);
-            return true;
-        }, resultado -> {
+        final long idBorrar = medicamento.id;
+        AppExecutors.io(() -> repositorio.borrar(idBorrar), resultado -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
@@ -226,42 +213,20 @@ public class MedicamentoDetalleActivity extends BaseActivity
 
     @Override
     public void onFechaHora(int anio, int mes, int dia, int hora, int minuto) {
-        if (id <= 0) {
+        if (idMedicamento <= 0) {
             return;
         }
         final long millis = FechaUtil.aMillis(anio, mes, dia, hora, minuto);
-        final long idMedicamento = id;
-        AppExecutors.io(() -> {
-            // Se consulta el medicamento en el hilo de E/S: así el alta de la
-            // toma funciona aunque la ficha aún no haya terminado de cargarse.
-            Medicamento m = room.medicamentoDao().porId(idMedicamento);
-            int cantidad = m == null ? 1 : Math.max(1, m.unidadesPorToma);
-            Toma toma = new Toma();
-            toma.idMedicamento = idMedicamento;
-            toma.fechaHora = millis;
-            toma.cantidad = cantidad;
-            toma.tomada = false;
-            toma.observaciones = "";
-            return room.tomaDao().insertar(toma);
-        }, nuevoId -> {
+        final long id = idMedicamento;
+        AppExecutors.io(() -> tomaReposity.insertarToma(id, millis), nuevoId -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
             if (nuevoId != null && nuevoId > 0) {
                 Toast.makeText(this, R.string.toma_marcada, Toast.LENGTH_SHORT).show();
             }
-            cargar();
+            recargarDatos();
         });
-    }
-
-    private int textoEstado(String estado) {
-        if ("pausado".equals(estado)) {
-            return R.string.estado_pausado;
-        }
-        if ("finalizado".equals(estado)) {
-            return R.string.estado_finalizado;
-        }
-        return R.string.estado_activo;
     }
 
     @Override
@@ -281,6 +246,7 @@ public class MedicamentoDetalleActivity extends BaseActivity
             if (medicamento != null) {
                 Intent intent = new Intent(this, MedicamentoEdicionActivity.class);
                 intent.putExtra(MedicamentoEdicionActivity.EXTRA_ID, medicamento.id);
+                intent.putExtra("idUsuario", idUsuario);
                 startActivity(intent);
             }
             return true;
@@ -294,32 +260,5 @@ public class MedicamentoDetalleActivity extends BaseActivity
             return true;
         }
         return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    public boolean onContextItemSelected(@NonNull MenuItem item) {
-        TomaDetalle detalle = adapter.getSeleccionado();
-        if (detalle == null) {
-            return super.onContextItemSelected(item);
-        }
-        int itemId = item.getItemId();
-        if (itemId == R.id.ctx_marcar_toma) {
-            marcarToma(detalle, true);
-            return true;
-        }
-        if (itemId == R.id.ctx_eliminar_toma) {
-            AppExecutors.io(() -> {
-                room.tomaDao().borrar(detalle.toma);
-                return true;
-            }, resultado -> cargar());
-            return true;
-        }
-        return super.onContextItemSelected(item);
-    }
-
-    private static class Datos {
-        Medicamento medicamento;
-        List<TomaDetalle> tomas;
-        boolean favorito;
     }
 }

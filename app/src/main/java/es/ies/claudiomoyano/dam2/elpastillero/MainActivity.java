@@ -2,19 +2,22 @@ package es.ies.claudiomoyano.dam2.elpastillero;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.MenuItem;
-import android.view.View;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.widget.Toolbar;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.google.android.material.navigation.NavigationView;
 
-import es.ies.claudiomoyano.dam2.elpastillero.data.AppDatabase;
+import java.util.List;
+
+import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
+import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
+import es.ies.claudiomoyano.dam2.elpastillero.db.TomaReposity;
+import es.ies.claudiomoyano.dam2.elpastillero.db.UsuarioReposity;
 
 /**
  * Pantalla principal con menú lateral. Muestra un resumen de la medicación y
@@ -22,156 +25,171 @@ import es.ies.claudiomoyano.dam2.elpastillero.data.AppDatabase;
  */
 public class MainActivity extends BaseActivity {
 
-    public static final String EXTRA_ID_USUARIO = "extra_id_usuario";
-
-    private DrawerLayout drawerLayout;
-    private ActionBarDrawerToggle toggle;
-    private AppDatabase room;
-    private long idUsuario;
+    private long idUsuario = -1;
+    private MedicamentoReposity medicamentoReposity;
+    private TomaReposity tomaReposity;
+    private UsuarioReposity usuarioReposity;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        idUsuario = getIntent().getLongExtra(EXTRA_ID_USUARIO, Sesion.id(this));
-        if (idUsuario <= 0) {
-            irLogin();
-            return;
-        }
 
-        room = AppDatabase.get(this);
-        drawerLayout = findViewById(R.id.drawerLayout);
-        NavigationView navView = findViewById(R.id.navView);
+        idUsuario = resolverIdUsuario();
 
-        // La pantalla usa una toolbar propia (tema sin ActionBar) y el toggle
-        // del menú lateral se engancha directamente a ella.
+        DrawerLayout drawerLayout = findViewById(R.id.drawerLayout);
+        NavigationView navigationView = findViewById(R.id.navView);
         Toolbar toolbar = findViewById(R.id.toolbar);
+        TextView saludo = findViewById(R.id.txtSaludo);
+        Button medicamentos = findViewById(R.id.btnIrMedicamentos);
+        Button tomas = findViewById(R.id.btnIrTomas);
+        Button citas = findViewById(R.id.btnIrCitas);
+
+        usuarioReposity = new UsuarioReposity(this);
+        medicamentoReposity = new MedicamentoReposity(this);
+        tomaReposity = new TomaReposity(this);
+
+        String nombre = usuarioReposity.buscarnombre((int) idUsuario);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            nombre = Sesion.nombre(this);
+        }
+        saludo.setText(getString(R.string.bienvenida_usuario, nombre));
+
+        // Mostrar el botón de menú
         setSupportActionBar(toolbar);
-
-        View cabecera = navView.getHeaderView(0);
-        TextView txtNavNombre = cabecera.findViewById(R.id.txtNavNombre);
-        TextView txtNavEmail = cabecera.findViewById(R.id.txtNavEmail);
-        txtNavNombre.setText(Sesion.nombre(this));
-        txtNavEmail.setText(Sesion.email(this));
-
-        TextView txtBienvenida = findViewById(R.id.txtBienvenida);
-        txtBienvenida.setText(getString(R.string.bienvenida_usuario, Sesion.nombre(this)));
-
-        toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar,
-                R.string.abrir_menu, R.string.cerrar_menu);
+        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
+                this, drawerLayout, toolbar, R.string.abrir_menu, R.string.cerrar_menu);
         drawerLayout.addDrawerListener(toggle);
+        toggle.syncState();
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayHomeAsUpEnabled(false);
             getSupportActionBar().setTitle(R.string.app_name);
         }
 
-        navView.setNavigationItemSelectedListener(item -> {
+        medicamentos.setOnClickListener(v -> abrirMedicamentos());
+        tomas.setOnClickListener(v -> abrirTomas());
+        citas.setOnClickListener(v -> abrirCitas());
+
+        navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
+
             if (id == R.id.nav_inicio) {
-                drawerLayout.closeDrawers();
-                return true;
-            }
-
-            if (id == R.id.nav_medicamentos) {
-                abrir(MedicamentoListActivity.class);
-                return true;
-            }
-            if (id == R.id.nav_tomas) {
-                abrir(TomaListActivity.class);
-                return true;
-            }
-            if (id == R.id.nav_citas) {
-                abrir(CitaListActivity.class);
-                return true;
-            }
-            if (id == R.id.nav_favoritos) {
-                abrir(ListaPersonalActivity.class);
-                return true;
-            }
-            if (id == R.id.nav_ajustes) {
-                abrir(AjustesActivity.class);
-                return true;
-            }
-            if (id == R.id.nav_acerca) {
+                cargarResumen();
+            } else if (id == R.id.nav_usuario) {
+                abrirUsuario();
+            } else if (id == R.id.nav_contacto) {
+                abrirContacto();
+            } else if (id == R.id.nav_medicamentos) {
+                abrirMedicamentos();
+            } else if (id == R.id.nav_citas) {
+                abrirCitas();
+            } else if (id == R.id.nav_tomas) {
+                abrirTomas();
+            } else if (id == R.id.nav_favoritos) {
+                abrirFavoritos();
+            } else if (id == R.id.nav_ajustes) {
+                startActivity(new Intent(this, AjustesActivity.class));
+            } else if (id == R.id.nav_acerca) {
                 startActivity(new Intent(this, AcercaDeActivity.class));
-                drawerLayout.closeDrawers();
-                return true;
             }
-            return false;
+
+            drawerLayout.closeDrawers();
+            return true;
         });
-
-        findViewById(R.id.btnIrMedicamentos).setOnClickListener(v -> abrir(MedicamentoListActivity.class));
-        findViewById(R.id.btnIrTomas).setOnClickListener(v -> abrir(TomaListActivity.class));
-        findViewById(R.id.btnIrCitas).setOnClickListener(v -> abrir(CitaListActivity.class));
-    }
-
-    @Override
-    protected void onPostCreate(Bundle savedInstanceState) {
-        super.onPostCreate(savedInstanceState);
-        if (toggle != null) {
-            toggle.syncState();
-        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (idUsuario > 0) {
-            cargarResumen();
+        cargarResumen();
+    }
+
+    private long resolverIdUsuario() {
+        long id = Sesion.id(this);
+        if (id <= 0) {
+            id = getIntent().getLongExtra("id", -1);
         }
+        if (id <= 0) {
+            id = getIntent().getLongExtra("idUsuario", -1);
+        }
+        return id;
     }
 
     private void cargarResumen() {
-        AppExecutors.io(() -> {
-            int total = room.medicamentoDao().contar();
-            int stockBajo = room.medicamentoDao().stockBajo().size();
-            int stock = room.medicamentoDao().stockTotal();
-            int pendientes = room.tomaDao().pendientes().size();
-            return new int[]{total, stockBajo, stock, pendientes};
-        }, datos -> {
-            if (datos == null || isFinishing() || isDestroyed()) {
+        final long usuario = idUsuario;
+        AppExecutors.<Resumen>io(() -> {
+            Resumen resumen = new Resumen();
+            if (usuario > 0) {
+                List<Medicamento> lista = medicamentoReposity.todos(usuario);
+                resumen.medicamentos = lista.size();
+                for (Medicamento m : lista) {
+                    resumen.stockTotal += m.stock;
+                    if (m.stockBajo()) {
+                        resumen.stockBajo++;
+                    }
+                }
+                resumen.tomasPendientes = tomaReposity.contarPendientes(usuario);
+            }
+            return resumen;
+        }, resumen -> {
+            if (resumen == null || isFinishing() || isDestroyed()) {
                 return;
             }
-            TextView txtNumMedicamentos = findViewById(R.id.txtNumMedicamentos);
-            TextView txtNumStockBajo = findViewById(R.id.txtNumStockBajo);
-            TextView txtNumTomas = findViewById(R.id.txtNumTomas);
-            ProgressBar pbStock = findViewById(R.id.pbStock);
+            TextView numMedicamentos = findViewById(R.id.txtNumMedicamentos);
+            TextView numStockBajo = findViewById(R.id.txtNumStockBajo);
+            TextView numTomas = findViewById(R.id.txtNumTomas);
             TextView txtStock = findViewById(R.id.txtStock);
+            ProgressBar pbStock = findViewById(R.id.pbStock);
 
-            txtNumMedicamentos.setText(String.valueOf(datos[0]));
-            txtNumStockBajo.setText(String.valueOf(datos[1]));
-            txtNumTomas.setText(String.valueOf(datos[3]));
-
-            int stock = datos[2];
-            pbStock.setMax(Math.max(100, stock));
-            pbStock.setProgress(stock);
-            if (datos[0] == 0) {
-                txtStock.setText(R.string.main_sin_datos);
-            } else {
-                txtStock.setText(getString(R.string.med_unidades, stock));
-            }
+            numMedicamentos.setText(String.valueOf(resumen.medicamentos));
+            numStockBajo.setText(String.valueOf(resumen.stockBajo));
+            numTomas.setText(String.valueOf(resumen.tomasPendientes));
+            txtStock.setText(getString(R.string.med_unidades, resumen.stockTotal));
+            pbStock.setProgress(Math.min(100, Math.max(0, resumen.stockTotal)));
         });
     }
 
-    private void abrir(Class<?> destino) {
-        Intent intent = new Intent(this, destino);
-        intent.putExtra(EXTRA_ID_USUARIO, idUsuario);
+    private void abrirMedicamentos() {
+        Intent intent = new Intent(this, MedicamentoListActivity.class);
+        intent.putExtra("idUsuario", idUsuario);
         startActivity(intent);
-        drawerLayout.closeDrawers();
     }
 
-    private void irLogin() {
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    private void abrirFavoritos() {
+        Intent intent = new Intent(this, MedicamentoListActivity.class);
+        intent.putExtra("idUsuario", idUsuario);
+        intent.putExtra(MedicamentoListActivity.EXTRA_FAVORITOS, true);
         startActivity(intent);
-        finish();
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (toggle != null && toggle.onOptionsItemSelected(item)) {
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+    private void abrirTomas() {
+        Intent intent = new Intent(this, TomaListActivity.class);
+        intent.putExtra("idUsuario", idUsuario);
+        startActivity(intent);
+    }
+
+    private void abrirCitas() {
+        Intent intent = new Intent(this, CitaListActivity.class);
+        intent.putExtra("idUsuario", idUsuario);
+        startActivity(intent);
+    }
+
+    private void abrirUsuario() {
+        Intent intent = new Intent(this, UsuarioDatos.class);
+        intent.putExtra("id", idUsuario);
+        startActivity(intent);
+    }
+
+    private void abrirContacto() {
+        Intent intent = new Intent(this, ContactoDatos.class);
+        intent.putExtra("id", idUsuario);
+        startActivity(intent);
+    }
+
+    private static class Resumen {
+        int medicamentos;
+        int stockBajo;
+        int tomasPendientes;
+        int stockTotal;
     }
 }

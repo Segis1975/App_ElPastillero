@@ -19,7 +19,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
-import es.ies.claudiomoyano.dam2.elpastillero.db.DbHelper;
+import es.ies.claudiomoyano.dam2.elpastillero.db.UsuarioReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;
 
 /**
@@ -31,7 +31,7 @@ public class AjustesActivity extends BaseActivity
 
     private static final String ESTADO_BORRAR_CUENTA = "estado_borrar_cuenta";
 
-    private DbHelper db;
+    private UsuarioReposity usuarioReposity;
     private SeekBar seekLetra;
     private TextView txtTamano;
     private TextView txtEjemplo;
@@ -53,7 +53,7 @@ public class AjustesActivity extends BaseActivity
             getSupportActionBar().setTitle(R.string.ajustes_titulo);
         }
 
-        db = new DbHelper(this);
+        usuarioReposity = new UsuarioReposity(this);
         seekLetra = findViewById(R.id.seekLetra);
         txtTamano = findViewById(R.id.txtTamano);
         txtEjemplo = findViewById(R.id.txtEjemplo);
@@ -153,9 +153,9 @@ public class AjustesActivity extends BaseActivity
 
     private void dialogoPerfil() {
         View vista = getLayoutInflater().inflate(R.layout.dialog_usuario, null);
-        EditText etNombre = vista.findViewById(R.id.etNombre);
-        EditText etEmail = vista.findViewById(R.id.etEmailDialog);
-        EditText etPassword = vista.findViewById(R.id.etPasswordDialog);
+        EditText etNombre = vista.findViewById(R.id.nombre);
+        EditText etEmail = vista.findViewById(R.id.email);
+        EditText etPassword = vista.findViewById(R.id.password);
         etPassword.setVisibility(View.GONE);
 
         etNombre.setText(Sesion.nombre(this));
@@ -183,11 +183,11 @@ public class AjustesActivity extends BaseActivity
                     }
 
                     long idUsuario = Sesion.id(this);
-                    AppExecutors.io(() -> {
-                        if (db.emailEnUso(email, idUsuario)) {
+                    AppExecutors.<Integer>io(() -> {
+                        if (usuarioReposity.emailEnUso(email, idUsuario)) {
                             return 0;
                         }
-                        return db.actualizarUsuario(idUsuario, nombre, email);
+                        return usuarioReposity.actualizarPerfil(idUsuario, nombre, email);
                     }, filas -> {
                         if (isFinishing() || isDestroyed()) {
                             return;
@@ -201,6 +201,7 @@ public class AjustesActivity extends BaseActivity
                         Toast.makeText(this, R.string.perfil_guardado, Toast.LENGTH_SHORT).show();
                     });
                 }));
+
         dialogo.show();
     }
 
@@ -211,7 +212,7 @@ public class AjustesActivity extends BaseActivity
         }
         pendienteBorrarCuenta = false;
         long idUsuario = Sesion.id(this);
-        AppExecutors.io(() -> db.borrarUsuario(idUsuario), filas -> {
+        AppExecutors.<Integer>io(() -> usuarioReposity.borrarUsuario(idUsuario), filas -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }

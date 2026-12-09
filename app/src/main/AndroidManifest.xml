@@ -43,16 +43,21 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ListaPersonalActivity"
-            android:exported="false" />
-        <activity
             android:name=".AjustesActivity"
             android:exported="false" />
         <activity
             android:name=".AcercaDeActivity"
             android:exported="false" />
         <activity
-            android:name=".Usuario"
+            android:name=".UsuarioDatos"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ContactoDatos"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".Ficha_medicamento"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

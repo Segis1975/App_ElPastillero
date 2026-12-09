@@ -20,9 +20,8 @@ import androidx.annotation.NonNull;
 
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
-import es.ies.claudiomoyano.dam2.elpastillero.data.AppDatabase;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Medicamento;
-import es.ies.claudiomoyano.dam2.elpastillero.db.DbHelper;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
+import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
 
 /**
@@ -37,9 +36,9 @@ public class MedicamentoEdicionActivity extends BaseActivity
     private static final String ESTADO_TIPO = "estado_tipo";
     private static final String ESTADO_PRESENTACION = "estado_presentacion";
 
-    private AppDatabase room;
-    private DbHelper db;
+    private MedicamentoReposity medicamentoReposity;
     private long id = -1;
+    private long idUsuario;
     private Medicamento medicamento;
     private long fechaMillis = System.currentTimeMillis();
     private String presentacionPendiente;
@@ -74,8 +73,9 @@ public class MedicamentoEdicionActivity extends BaseActivity
         }
 
         id = getIntent().getLongExtra(EXTRA_ID, -1);
-        room = AppDatabase.get(this);
-        db = new DbHelper(this);
+        idUsuario = resolverIdUsuario();
+
+        medicamentoReposity = new MedicamentoReposity(this);
 
         enlazarVistas();
         configurarSpinners();
@@ -209,8 +209,23 @@ public class MedicamentoEdicionActivity extends BaseActivity
         });
     }
 
+    /**
+     * Obtiene el usuario con el que se está trabajando. Lo normal es que llegue
+     * por el Intent (idUsuario o id); si no, se intenta recuperar de la sesión.
+     */
+    private long resolverIdUsuario() {
+        long id = getIntent().getLongExtra("idUsuario", -1);
+        if (id <= 0) {
+            id = getIntent().getLongExtra("id", -1);
+        }
+        if (id <= 0) {
+            id = Sesion.id(this);
+        }
+        return id;
+    }
+
     private void cargar(boolean aplicar) {
-        AppExecutors.io(() -> room.medicamentoDao().porId(id), m -> {
+        AppExecutors.io(() -> medicamentoReposity.porId(id), m -> {
             if (m == null || isFinishing() || isDestroyed()) {
                 return;
             }
@@ -295,7 +310,13 @@ public class MedicamentoEdicionActivity extends BaseActivity
             etNombre.requestFocus();
             return;
         }
-        if (id > 0 && medicamento == null) {
+        final boolean esNuevo = id <= 0;
+
+        if (esNuevo && idUsuario <= 0) {
+            Toast.makeText(this, R.string.form_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!esNuevo && medicamento == null) {
             Toast.makeText(this, R.string.form_error, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -312,49 +333,39 @@ public class MedicamentoEdicionActivity extends BaseActivity
             return;
         }
 
-        final boolean esNuevo = id <= 0;
+        // Al editar se reutiliza el objeto cargado para conservar su id.
         final Medicamento m = esNuevo ? new Medicamento() : medicamento;
+        m.setNombre(nombre);
+        m.setPrincipioActivo(etPrincipio.getText().toString().trim());
+        m.setDosis(etDosis.getText().toString().trim());
+        m.setUnidadesPorToma(seekUnidades.getProgress() + 1);
+        m.setStock(stock);
+        m.setStockMinimo(stockMinimo);
+        m.setFrecuenciaHoras(Math.max(1, frecuencia));
+        m.setTipo(claveTipo(spTipo.getSelectedItemPosition()));
+        m.setPresentacion(spPresentacion.getSelectedItem() == null
+                ? "" : spPresentacion.getSelectedItem().toString());
 
-        m.nombre = nombre;
-        m.principioActivo = etPrincipio.getText().toString().trim();
-        m.dosis = etDosis.getText().toString().trim();
-        m.unidadesPorToma = seekUnidades.getProgress() + 1;
-        m.stock = stock;
-        m.stockMinimo = stockMinimo;
-        m.frecuenciaHoras = Math.max(1, frecuencia);
-        m.tipo = claveTipo(spTipo.getSelectedItemPosition());
-        m.presentacion = spPresentacion.getSelectedItem() == null
-                ? "" : spPresentacion.getSelectedItem().toString();
-        m.estado = rbPausado.isChecked() ? "pausado" : rbFinalizado.isChecked() ? "finalizado" : "activo";
-        m.recordatorio = swRecordatorio.isChecked();
-        m.favorito = swFavorito.isChecked();
-        m.valoracion = (int) ratingValoracion.getRating();
-        m.notas = etNotas.getText().toString().trim();
-        m.fechaInicio = fechaMillis;
+        m.setEstado(rbPausado.isChecked() ? "pausado" : rbFinalizado.isChecked() ? "finalizado" : "activo");
+        m.setRecordatorio(swRecordatorio.isChecked());
+        m.setFavorito(swFavorito.isChecked());
+        m.setValoracion((int) ratingValoracion.getRating());
+        m.setNotas(etNotas.getText().toString().trim());
+        m.setFechaInicio(fechaMillis);
         if (esNuevo) {
-            m.creado = System.currentTimeMillis();
+            m.setCreado(System.currentTimeMillis());
         }
 
-        final long idUsuario = Sesion.id(this);
         AppExecutors.io(() -> {
-            long idFinal;
             if (esNuevo) {
-                idFinal = room.medicamentoDao().insertar(m);
-            } else {
-                room.medicamentoDao().actualizar(m);
-                idFinal = m.id;
+                return medicamentoReposity.insertar(idUsuario, m);
             }
-            if (m.favorito) {
-                db.anadirFavorito(idUsuario, idFinal, m.nombre, "");
-            } else {
-                db.quitarFavorito(idUsuario, idFinal);
-            }
-            return idFinal;
-        }, idFinal -> {
+            return (long) medicamentoReposity.actualizar(m);
+        }, filas -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
-            if (idFinal == null || idFinal <= 0) {
+            if (filas == null || filas <= 0) {
                 Toast.makeText(this, R.string.form_error, Toast.LENGTH_SHORT).show();
                 return;
             }

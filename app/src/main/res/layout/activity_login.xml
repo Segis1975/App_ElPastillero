@@ -49,6 +49,7 @@
         android:hint="@string/hint_email"
         android:inputType="textEmailAddress"
         android:maxLines="1"
+        android:text="sergio@pastillero.es"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/txtSubtitulo" />
@@ -62,6 +63,7 @@
         android:hint="@string/hint_password"
         android:inputType="textPassword"
         android:maxLines="1"
+        android:text="1234"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/etEmail" />

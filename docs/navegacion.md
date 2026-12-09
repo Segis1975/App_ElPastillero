@@ -36,7 +36,8 @@ también por `Intent` entre pantallas cuando hace falta.
 
 MainActivity (menú lateral) ──► TomaListActivity
                              ──► CitaListActivity ──► CitaEdicionActivity
-                             ──► ListaPersonalActivity ──► MedicamentoDetalleActivity
+                             ──► MedicamentoListActivity (filtro favoritos) ──► MedicamentoDetalleActivity
+                             ──► UsuarioDatos / ContactoDatos
 ```
 
 ## 2. Pantalla de inicio (Login)
@@ -51,15 +52,17 @@ MainActivity (menú lateral) ──► TomaListActivity
 
 ## 3. Menú lateral (Navigation Drawer)
 
-`MainActivity` incluye 7 entradas:
+`MainActivity` incluye 9 entradas:
 
 | Entrada | Destino |
 |---|---|
 | Inicio | Cierra el cajón y permanece en el resumen |
+| Usuario | `UsuarioDatos` |
+| Contacto | `ContactoDatos` |
 | Medicamentos | `MedicamentoListActivity` |
 | Control de tomas | `TomaListActivity` |
 | Citas médicas | `CitaListActivity` |
-| Mi lista personal | `ListaPersonalActivity` |
+| Mi lista personal | `MedicamentoListActivity` con el filtro de favoritos |
 | Ajustes | `AjustesActivity` |
 | Acerca de | `AcercaDeActivity` |
 
@@ -104,12 +107,15 @@ CitaListActivity
 
 ## 7. Mi lista personal
 
+La lista personal no es una pantalla aparte: es el mismo
+`MedicamentoListActivity` abierto con el extra `extra_favoritos`, que consulta
+los medicamentos del usuario marcados con `favorito = 1`.
+
 ```
-ListaPersonalActivity
- ├── FAB / menú «+» ──► elegir medicamento y añadirlo
+MedicamentoListActivity (favoritos)
  ├── clic en una tarjeta ──► MedicamentoDetalleActivity
- ├── pulsación larga ──► menú contextual (editar nota / quitar de la lista)
- └── menú de opciones: añadir, acerca de
+ ├── switch de la ficha ──► añade o quita el medicamento de la lista
+ └── menú de opciones: buscar, ordenar, añadir, acerca de
 ```
 
 ## 8. Ajustes

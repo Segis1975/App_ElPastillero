@@ -13,11 +13,13 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.List;
+
 import es.ies.claudiomoyano.dam2.elpastillero.adapter.TomaAdapter;
-import es.ies.claudiomoyano.dam2.elpastillero.data.AppDatabase;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Medicamento;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Toma;
-import es.ies.claudiomoyano.dam2.elpastillero.data.TomaDetalle;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.TomaDetalle;
+import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
+import es.ies.claudiomoyano.dam2.elpastillero.db.TomaReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
 
 /**
@@ -27,16 +29,16 @@ import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
 public class TomaListActivity extends BaseActivity
         implements DialogFechaHora.OnFechaHoraListener {
 
-    private AppDatabase room;
+    private TomaReposity tomaReposity;
+    private MedicamentoReposity medicamentoReposity;
     private TomaAdapter adapter;
     private TextView txtVacio;
+    private long idUsuario = -1;
     // Se guarda el id (no el objeto) para que el alta de toma sobreviva a un giro
     // de pantalla mientras el diálogo de fecha y hora está abierto.
     private long medicamentoElegidoId = -1;
-    private int cantidadElegida = 1;
 
     private static final String ESTADO_MEDICAMENTO = "estado_medicamento_toma";
-    private static final String ESTADO_CANTIDAD = "estado_cantidad_toma";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,12 +50,13 @@ public class TomaListActivity extends BaseActivity
             getSupportActionBar().setTitle(R.string.tomas_titulo);
         }
 
-        room = AppDatabase.get(this);
+        idUsuario = resolverIdUsuario();
+        tomaReposity = new TomaReposity(this);
+        medicamentoReposity = new MedicamentoReposity(this);
         txtVacio = findViewById(R.id.txtVacio);
 
         if (savedInstanceState != null) {
             medicamentoElegidoId = savedInstanceState.getLong(ESTADO_MEDICAMENTO, -1);
-            cantidadElegida = savedInstanceState.getInt(ESTADO_CANTIDAD, 1);
         }
 
         RecyclerView recyclerView = findViewById(R.id.rvTomas);
@@ -70,56 +73,67 @@ public class TomaListActivity extends BaseActivity
         cargar();
     }
 
+    private long resolverIdUsuario() {
+        long id = Sesion.id(this);
+        if (id <= 0) {
+            id = getIntent().getLongExtra("id", -1);
+        }
+        if (id <= 0) {
+            id = getIntent().getLongExtra("idUsuario", -1);
+        }
+        return id;
+    }
+
     private void cargar() {
-        AppExecutors.io(() -> room.tomaDao().detalles(), lista -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            adapter.setElementos(lista);
-            boolean vacio = lista == null || lista.isEmpty();
-            txtVacio.setVisibility(vacio ? View.VISIBLE : View.GONE);
-        });
+        final long usuario = idUsuario;
+        AppExecutors.<List<TomaDetalle>>io(
+                () -> usuario > 0 ? tomaReposity.todos(usuario) : tomaReposity.todos(),
+                lista -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    adapter.setElementos(lista);
+                    boolean vacio = lista == null || lista.isEmpty();
+                    txtVacio.setVisibility(vacio ? View.VISIBLE : View.GONE);
+                });
     }
 
     private void marcarToma(TomaDetalle detalle, boolean tomada) {
-        AppExecutors.io(() -> {
-            Toma toma = detalle.toma;
-            toma.tomada = tomada;
-            room.tomaDao().actualizar(toma);
-            if (tomada) {
-                room.medicamentoDao().descontarStock(toma.idMedicamento, toma.cantidad);
-            } else {
-                room.medicamentoDao().devolverStock(toma.idMedicamento, toma.cantidad);
-            }
-            return true;
-        }, resultado -> cargar());
+        if (detalle == null || detalle.toma == null) {
+            return;
+        }
+        final long idToma = detalle.toma.id;
+        AppExecutors.<Boolean>io(
+                () -> tomaReposity.marcarTomada(idToma, tomada),
+                resultado -> cargar());
     }
 
     private void elegirMedicamento() {
-        AppExecutors.io(() -> room.medicamentoDao().todos(), lista -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            if (lista == null || lista.isEmpty()) {
-                Toast.makeText(this, R.string.toma_sin_medicamentos, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            String[] nombres = new String[lista.size()];
-            for (int i = 0; i < lista.size(); i++) {
-                nombres[i] = lista.get(i).nombre;
-            }
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.toma_elegir_medicamento)
-                    .setItems(nombres, (dialogo, which) -> {
-                        Medicamento elegido = lista.get(which);
-                        medicamentoElegidoId = elegido.id;
-                        cantidadElegida = Math.max(1, elegido.unidadesPorToma);
-                        DialogFechaHora.newInstance(System.currentTimeMillis())
-                                .show(getSupportFragmentManager(), "fecha_toma");
-                    })
-                    .setNegativeButton(R.string.cancelar, null)
-                    .show();
-        });
+        final long usuario = idUsuario;
+        AppExecutors.<List<Medicamento>>io(
+                () -> usuario > 0 ? medicamentoReposity.todos(usuario) : medicamentoReposity.todos(),
+                lista -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (lista == null || lista.isEmpty()) {
+                        Toast.makeText(this, R.string.toma_sin_medicamentos, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String[] nombres = new String[lista.size()];
+                    for (int i = 0; i < lista.size(); i++) {
+                        nombres[i] = lista.get(i).nombre;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.toma_elegir_medicamento)
+                            .setItems(nombres, (dialogo, which) -> {
+                                medicamentoElegidoId = lista.get(which).id;
+                                DialogFechaHora.newInstance(System.currentTimeMillis())
+                                        .show(getSupportFragmentManager(), "fecha_toma");
+                            })
+                            .setNegativeButton(R.string.cancelar, null)
+                            .show();
+                });
     }
 
     @Override
@@ -129,27 +143,19 @@ public class TomaListActivity extends BaseActivity
         }
         final long millis = FechaUtil.aMillis(anio, mes, dia, hora, minuto);
         final long idMedicamento = medicamentoElegidoId;
-        final int cantidad = Math.max(1, cantidadElegida);
         medicamentoElegidoId = -1;
-        cantidadElegida = 1;
 
-        AppExecutors.io(() -> {
-            Toma toma = new Toma();
-            toma.idMedicamento = idMedicamento;
-            toma.fechaHora = millis;
-            toma.cantidad = cantidad;
-            toma.tomada = false;
-            toma.observaciones = "";
-            return room.tomaDao().insertar(toma);
-        }, nuevoId -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            if (nuevoId != null && nuevoId > 0) {
-                Toast.makeText(this, R.string.toma_marcada, Toast.LENGTH_SHORT).show();
-            }
-            cargar();
-        });
+        AppExecutors.<Long>io(
+                () -> tomaReposity.insertarToma(idMedicamento, millis),
+                nuevoId -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (nuevoId != null && nuevoId > 0) {
+                        Toast.makeText(this, R.string.toma_marcada, Toast.LENGTH_SHORT).show();
+                    }
+                    cargar();
+                });
     }
 
     @Override
@@ -179,7 +185,7 @@ public class TomaListActivity extends BaseActivity
     @Override
     public boolean onContextItemSelected(@NonNull MenuItem item) {
         TomaDetalle detalle = adapter.getSeleccionado();
-        if (detalle == null) {
+        if (detalle == null || detalle.toma == null) {
             return super.onContextItemSelected(item);
         }
         int itemId = item.getItemId();
@@ -188,10 +194,10 @@ public class TomaListActivity extends BaseActivity
             return true;
         }
         if (itemId == R.id.ctx_eliminar_toma) {
-            AppExecutors.io(() -> {
-                room.tomaDao().borrar(detalle.toma);
-                return true;
-            }, resultado -> cargar());
+            final long idToma = detalle.toma.id;
+            AppExecutors.<Integer>io(
+                    () -> tomaReposity.borrar(idToma),
+                    resultado -> cargar());
             return true;
         }
         return super.onContextItemSelected(item);
@@ -201,6 +207,5 @@ public class TomaListActivity extends BaseActivity
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putLong(ESTADO_MEDICAMENTO, medicamentoElegidoId);
-        outState.putInt(ESTADO_CANTIDAD, cantidadElegida);
     }
 }

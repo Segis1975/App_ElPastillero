@@ -99,6 +99,12 @@
     <string name="detalle_eliminar_titulo">Eliminar medicamento</string>
     <string name="detalle_eliminar_msg">Se eliminará el medicamento y todas sus tomas. ¿Continuar?</string>
     <string name="detalle_no_encontrado">Medicamento no encontrado</string>
+    <string name="detalle_tab_datos">Datos</string>
+    <string name="detalle_tab_foto">Foto</string>
+    <string name="detalle_tipo">Tipo: %1$s</string>
+    <string name="detalle_favorito_actual">Medicamento favorito: %1$s</string>
+    <string name="detalle_favorito_ninguno">Medicamento favorito: ninguno</string>
+    <string name="detalle_quitar_favorito">Quitar de mi lista personal</string>
 
     <!-- Estados -->
     <string name="estado_activo">Activo</string>
@@ -200,7 +206,7 @@
     <string name="ajustes_tema_oscuro">Oscuro</string>
     <string name="ajustes_perfil">Mi perfil</string>
     <string name="ajustes_borrar_cuenta">Borrar mi cuenta</string>
-    <string name="ajustes_borrar_cuenta_msg">Se eliminarán tu cuenta, tu lista personal y tus citas. Esta acción no se puede deshacer.</string>
+    <string name="ajustes_borrar_cuenta_msg">Se eliminarán tu cuenta y todos tus datos (medicamentos, horarios, tomas, alertas, contactos y citas). Esta acción no se puede deshacer.</string>
     <string name="ajustes_cuenta_borrada">Cuenta eliminada</string>
     <string name="perfil_titulo">Editar perfil</string>
     <string name="perfil_guardado">Perfil actualizado</string>
@@ -220,7 +226,7 @@
     <string name="acerca_repo">Repositorio del proyecto en GitHub</string>
     <!-- URL única del repositorio: se cambia solo aquí, sin tocar el código Java. -->
     <string name="url_repositorio">https://github.com/Segis1975/App_ElPastillero</string>
-    <string name="acerca_tecnologias">Tecnologías: Java, Android, SQLite, Room y Material Components</string>
+    <string name="acerca_tecnologias">Tecnologías: Java, Android, SQLite y Material Components</string>
     <string name="acerca_manual">Manual de usuario y manual técnico incluidos en la carpeta docs del repositorio.</string>
     <string name="acerca_no_navegador">No hay ninguna aplicación de navegador disponible</string>
 
@@ -229,6 +235,43 @@
     <string name="cd_medicamento">Icono de medicamento</string>
     <string name="cd_alerta">Aviso de stock bajo</string>
     <string name="cd_avatar">Avatar del usuario</string>
+    <string name="cd_usuario">Usuario</string>
+    <string name="cd_contacto">Contacto</string>
+
+    <!-- Usuario -->
+
+    <string name="nombre">Nombre</string>
+    <string name="dniusuario">DNI</string>
+    <string name="direccionUsuario">Direccióm</string>
+    <string name="localidadUsuario">Localidad</string>
+    <string name="codigopostal">CodigoPostal</string>
+    <string name="provincis">Provincis</string>
+    <string name="telefono">Telefono</string>
+    <string name="correo_electronico">Correo electrónico</string>
+    <string name="guardarUsuario">Guardar cambios</string>
+    <string name="marque_si_desea_recibir_las_notificcaiones_tomas">Marque si desea recibir las notificaciones de tomas</string>
+    <string name="maque_para_recibur_notiifcaciones">Marque para recibir notificaciones</string>
     <string name="usuario">Usuario</string>
-    <string name="contacto">contacto</string>
+    <string name="contacto">Contacto</string>
+    <string name="cont_guardar_cambios">Guardar cambios</string>
+    <string-array name="categorias_medicamentos">
+        <item>Selecciona una categoría</item>
+        <item>Analgésicos</item>
+        <item>Antibióticos</item>
+        <item>Antiinflamatorios</item>
+        <item>Antihistamínicos</item>
+        <item>Antihipertensivos</item>
+        <item>Antidiabéticos</item>
+        <item>Protectores gástricos</item>
+        <item>Anticoagulantes</item>
+        <item>Vitaminas y suplementos</item>
+        <item>Digestivos</item>
+        <item>Antidepresivos</item>
+        <item>Broncodilatadores</item>
+        <item>Antifúngicos</item>
+        <item>Antivirales</item>
+        <item>Otros</item>
+    </string-array>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>

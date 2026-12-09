@@ -205,13 +205,6 @@
             android:rating="0"
             android:stepSize="1" />
 
-        <Button
-            android:id="@+id/btnFechaInicio"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margen_pequeno"
-            android:text="@string/form_elegir_fecha" />
-
         <TextView
             android:id="@+id/txtFechaInicio"
             android:layout_width="match_parent"
@@ -226,6 +219,13 @@
             android:layout_marginTop="@dimen/margen_pequeno"
             android:labelFor="@id/etNotas"
             android:text="@string/form_notas" />
+
+        <Button
+            android:id="@+id/btnFechaInicio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margen_pequeno"
+            android:text="@string/form_elegir_fecha" />
 
         <EditText
             android:id="@+id/etNotas"

@@ -19,7 +19,7 @@ import java.util.List;
 
 import es.ies.claudiomoyano.dam2.elpastillero.FechaUtil;
 import es.ies.claudiomoyano.dam2.elpastillero.R;
-import es.ies.claudiomoyano.dam2.elpastillero.data.TomaDetalle;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.TomaDetalle;
 
 /**
  * Adaptador de tomas. Marca la toma con la casilla y permite editar o eliminar
@@ -56,18 +56,6 @@ public class TomaAdapter extends RecyclerView.Adapter<TomaAdapter.ViewHolder>
         return seleccionado;
     }
 
-    public void quitarSeleccionado() {
-        if (seleccionado == null) {
-            return;
-        }
-        int posicion = elementos.indexOf(seleccionado);
-        if (posicion >= 0) {
-            elementos.remove(posicion);
-            notifyItemRemoved(posicion);
-        }
-        seleccionado = null;
-    }
-
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -80,18 +68,19 @@ public class TomaAdapter extends RecyclerView.Adapter<TomaAdapter.ViewHolder>
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         TomaDetalle detalle = elementos.get(position);
 
-        holder.medicamento.setText(contexto.getString(R.string.toma_medicamento, detalle.nombreMedicamento));
+        holder.medicamento.setText(contexto.getString(
+                R.string.toma_medicamento, detalle.nombreMedicamento));
         holder.medicamento.setVisibility(mostrarMedicamento ? View.VISIBLE : View.GONE);
-        holder.fecha.setText(FechaUtil.fechaHora(detalle.toma.fechaHora));
+        holder.fecha.setText(FechaUtil.fechaHora(detalle.fechaHora));
         holder.cantidad.setText(contexto.getResources().getQuantityString(
-                R.plurals.toma_cantidad, detalle.toma.cantidad, detalle.toma.cantidad));
-        holder.estado.setText(detalle.toma.tomada ? R.string.toma_tomada : R.string.toma_pendiente);
+                R.plurals.toma_cantidad, detalle.cantidad, detalle.cantidad));
+        holder.estado.setText(detalle.tomada ? R.string.toma_tomada : R.string.toma_pendiente);
         holder.estado.setTextColor(ContextCompat.getColor(contexto,
-                detalle.toma.tomada ? R.color.verde_primario : R.color.texto_secundario));
-        holder.icono.setVisibility(detalle.toma.tomada ? View.VISIBLE : View.GONE);
+                detalle.tomada ? R.color.verde_primario : R.color.texto_secundario));
+        holder.icono.setVisibility(detalle.tomada ? View.VISIBLE : View.GONE);
 
         holder.check.setOnCheckedChangeListener(null);
-        holder.check.setChecked(detalle.toma.tomada);
+        holder.check.setChecked(detalle.tomada);
         holder.check.setOnCheckedChangeListener((buttonView, checked) ->
                 listener.onMarcarToma(detalle, checked));
 
@@ -107,9 +96,9 @@ public class TomaAdapter extends RecyclerView.Adapter<TomaAdapter.ViewHolder>
         if (seleccionado == null) {
             return;
         }
-        menu.setHeaderTitle(FechaUtil.fechaHora(seleccionado.toma.fechaHora));
+        menu.setHeaderTitle(FechaUtil.fechaHora(seleccionado.fechaHora));
         new MenuInflater(contexto).inflate(R.menu.menu_contextual_toma, menu);
-        menu.findItem(R.id.ctx_marcar_toma).setVisible(!seleccionado.toma.tomada);
+        menu.findItem(R.id.ctx_marcar_toma).setVisible(!seleccionado.tomada);
     }
 
     @Override

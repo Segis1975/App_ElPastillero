@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import es.ies.claudiomoyano.dam2.elpastillero.R;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Medicamento;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
 
 /**
  * Adaptador del listado de medicamentos. La tarjeta abre la ficha con un clic

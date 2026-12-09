@@ -7,7 +7,7 @@ Documentación de las decisiones de diseño y de los puntos clave del código de
 
 El manual está pensado para que cualquier persona que conozca Java y Android pueda
 entender cómo está organizado el proyecto, dónde está cada pieza y por qué se tomaron
-las decisiones principales: dos bases de datos complementarias, consultas fuera del hilo
+las decisiones principales: una base de datos SQLite única, consultas fuera del hilo
 principal, estado conservado al girar la pantalla e internacionalización completa.
 
 ## 1. Arquitectura general
@@ -19,7 +19,7 @@ dependencias para que el código sea fácil de leer en el contexto de clase:
 ┌──────────────────────────────────────────────┐
 │ Presentación   Activities, Adapters, Dialogs │
 ├──────────────────────────────────────────────┤
-│ Acceso a datos DbHelper (SQLite), DAOs (Room) │
+│ Acceso a datos BaseDatos + repositorios      │
 ├──────────────────────────────────────────────┤
 │ Modelo         Medicamento, Toma, Usuario…   │
 ├──────────────────────────────────────────────┤
@@ -32,9 +32,8 @@ dependencias para que el código sea fácil de leer en el contexto de clase:
 | Paquete | Contenido |
 |---|---|
 | `elpastillero` | Actividades, `BaseActivity`, `Sesion`, `AppExecutors`, `Seguridad`, `FechaUtil` |
-| `elpastillero.data` | Entidades y DAOs de Room + `AppDatabase` |
-| `elpastillero.db` | `DbHelper` (SQLite: usuarios, lista personal y citas) |
-| `elpastillero.model` | `Usuario`, `Favorito`, `Cita` |
+| `elpastillero.clases` | Modelos: `Usuario`, `Contacto`, `Medicamento`, `Horario`, `Toma`, `TomaDetalle`, `Alerta`, `CitaMedica` |
+| `elpastillero.db` | `BaseDatos` (`SQLiteOpenHelper`), contratos (`*Contract`) y repositorios (`*Reposity`) |
 | `elpastillero.adapter` | Adaptadores de RecyclerView |
 | `elpastillero.dialog` | `DialogFechaHora` y `DialogConfirmar` |
 
@@ -60,7 +59,7 @@ AppExecutors.io(() -> db.login(email, password), usuario -> { ... });
 Ejemplo real en `MedicamentoListActivity`:
 
 ```java
-AppExecutors.io(() -> room.medicamentoDao().todos(), lista -> {
+AppExecutors.io(() -> repositorio.todos(idUsuario), lista -> {
     if (isFinishing() || isDestroyed()) return;
     datos.clear();
     datos.addAll(lista);
@@ -68,49 +67,51 @@ AppExecutors.io(() -> room.medicamentoDao().todos(), lista -> {
 });
 ```
 
-## 3. Las dos bases de datos
+## 3. Base de datos SQLite
 
-### 3.1 Room
+Toda la aplicación comparte una única base de datos, `ElPastillero.db`, definida
+en `db/BaseDatos.java` (`DB_VERSION = 3`). El esquema completo está en
+[`esquema_bd.md`](esquema_bd.md).
 
-- Entidad principal `Medicamento` y entidad relacionada `Toma`.
-- Relación 1-N declarada con `@ForeignKey(... onDelete = ForeignKey.CASCADE)` e índice
-  sobre `idMedicamento`.
-- `TomaDetalle` es un POJO con un `@Embedded Toma` y el nombre del medicamento: sirve para
-  pintar el listado de tomas con una sola consulta con `INNER JOIN`.
-- `AppDatabase.get(contexto)` implementa el patrón *singleton* con doble comprobación y
-  `volatile`.
+- Tablas: `usuario`, `contacto`, `medicamento`, `horario`, `toma`, `alerta` y
+  `CitaMedica`.
+- Claves ajenas activadas en `onConfigure()` con
+  `setForeignKeyConstraintsEnabled(true)`.
+- Todas las relaciones usan `ON DELETE CASCADE`: al borrar un usuario se eliminan
+  sus datos y al borrar un medicamento se eliminan sus horarios, tomas y alertas.
+- Fechas como texto `yyyy-MM-dd`, horas como `HH:mm`.
 
-La carga inicial se hace de forma **síncrona** dentro del callback `onCreate`, escribiendo
-directamente sobre el `SupportSQLiteDatabase` que Room entrega:
+Cada tabla tiene su contrato y su repositorio:
 
-```java
-@Override
-public void onCreate(@NonNull SupportSQLiteDatabase db) {
-    super.onCreate(db);
-    sembrar(db);          // 6 medicamentos + 1 toma
-}
+| Tabla | Contrato | Repositorio |
+|---|---|---|
+| `usuario` | `UsuarioContact` | `UsuarioReposity` |
+| `contacto` | `ContactoContact` | `ContactoReposity` |
+| `medicamento` | `MedicamentoContract` | `MedicamentoReposity` |
+| `horario` | `HorarioContract` | `HorarioReposity` |
+| `toma` | `TomaContract` | `TomaReposity` |
+| `alerta` | `AlertaContract` | `AlertaReposity` |
+| `CitaMedica` | `CitaMedicaContract` | `CitaMedicaReposity` |
+
+La relación principal es `medicamento` **1-N** `horario` **1-N** `toma`. Para
+listar una toma con su medicamento, `TomaReposity` hace un `JOIN` de las tres
+tablas y devuelve `clases.TomaDetalle`, que es lo que consumen los adaptadores:
+
+```sql
+SELECT t.*, m.idMedicamento, m.nombre, m.unidadesPorToma
+FROM toma t
+JOIN horario h ON h.id_horario = t.id_horario
+JOIN medicamento m ON m.idMedicamento = h.id_medicamento
+WHERE m.idUsuario = ?
 ```
 
-Así la primera consulta de la interfaz ya encuentra datos. Si se lanzara en otro hilo, el
-primer listado aparecería vacío.
+La lista personal de cada usuario se resuelve con el campo
+`medicamento.favorito`, ya que cada medicamento pertenece a un único usuario.
 
-### 3.2 SQLite con `SQLiteOpenHelper`
-
-`DbHelper` gestiona `usuarios`, `favoritos` y `citas`:
-
-- Claves ajenas activadas en `onConfigure()` (`setForeignKeyConstraintsEnabled(true)`).
-- `UNIQUE(idUsuario, idMedicamento)` en `favoritos`.
-- `ON DELETE CASCADE` de `usuarios` hacia `favoritos` y `citas`.
-
-### 3.3 Enlace entre ambas
-
-`favoritos.idMedicamento` guarda el `id` de `medicamentos`. Como las dos bases son
-independientes, el borrado se propaga a mano:
-
-```java
-room.medicamentoDao().borrar(m);
-db.borrarFavoritosDeMedicamento(m.id);   // limpia las listas de todos los usuarios
-```
+La carga inicial se hace de forma **síncrona** en `onCreate`, a través de
+`DatosIniciales.sembrar(db)`: dos usuarios, seis medicamentos, ocho horarios,
+tres tomas, una alerta y dos citas. Así la primera consulta de la interfaz ya
+encuentra datos.
 
 ## 4. Sesión y preferencias
 
@@ -155,7 +156,6 @@ carpeta `values-night/colors.xml`.
 | `CitaEdicionActivity` | `fechaHora` en `onSaveInstanceState` |
 | `MedicamentoListActivity` | `id` del medicamento pendiente de borrar, el texto de búsqueda y el criterio de ordenación |
 | `CitaListActivity` | `id` de la cita pendiente de borrar |
-| `ListaPersonalActivity` | `id` del medicamento pendiente de quitar |
 | `AjustesActivity` | Confirmación de borrado de cuenta pendiente |
 | `TomaListActivity` | `id` y cantidad del medicamento elegido mientras está abierto el diálogo de fecha y hora |
 | `DialogFechaHora` | Año, mes, día, hora y minuto seleccionados en los pickers |
@@ -217,9 +217,8 @@ No hay ningún texto literal visible en los layouts: todo pasa por `strings.xml`
 - **Menú de opciones** en cada pantalla principal: buscar, ordenar, añadir, editar,
   eliminar y acerca de.
 - **Menú contextual** por pulsación larga en todas las tarjetas:
-  `menu_contextual_medicamento`, `menu_contextual_toma`, `menu_contextual_cita` y
-  `menu_contextual_favorito`.
-- **Menú lateral** (`menu_drawer.xml`) con 7 entradas.
+  `menu_contextual_medicamento`, `menu_contextual_toma` y `menu_contextual_cita`.
+- **Menú lateral** (`menu_drawer.xml`) con 9 entradas.
 
 La pantalla principal usa `Theme.ElPastillero.SinActionBar` y una `MaterialToolbar`
 propia dentro de `activity_main.xml`. Así la toolbar y el `DrawerLayout` no se solapan:
@@ -239,22 +238,27 @@ login. Nunca se almacena la contraseña en claro.
 > scrypt o Argon2). SHA-256 se ha elegido aquí por simplicidad y porque no añade
 > dependencias.
 
-## 13. Estructura de `DbHelper`
+## 13. Estructura de los repositorios
 
 Métodos principales:
 
-| Grupo | Métodos |
+| Repositorio | Métodos |
 |---|---|
-| Usuarios | `login`, `registrar`, `usuario`, `usuarios`, `emailEnUso`, `actualizarUsuario`, `borrarUsuario` |
-| Lista personal | `favoritos`, `esFavorito`, `anadirFavorito`, `quitarFavorito`, `actualizarNota`, `borrarFavoritosDeMedicamento` |
-| Citas | `citas`, `insertarCita`, `actualizarCita`, `borrarCita` |
+| `UsuarioReposity` | `insertar`, `buscarEntrada`, `buscarUsuario`, `buscarnombre`, `ponerLogado`, `actualizarUsuario`, `actualizarPerfil`, `borrarUsuario`, `existeEmail`, `emailEnUso`, `todos` |
+| `MedicamentoReposity` | `todos`, `buscar`, `porId`, `favoritos`, `stockBajo`, `insertar`, `actualizar`, `borrar`, `descontarStock`, `devolverStock` |
+| `TomaReposity` | `todos`, `porMedicamento`, `porFecha`, `contarPendientes`, `insertarToma`, `marcarTomada`, `borrar` |
+| `HorarioReposity` | `insertar`, `actualizar`, `borrar`, `porMedicamento`, `porMedicamentoYHora` |
+| `CitaMedicaReposity` | `insertar`, `actualizar`, `borrar`, `porId`, `todos`, `contar` |
+| `ContactoReposity` | `insertar`, `buscarContacto`, `todos`, `modificar`, `borrar` |
+| `AlertaReposity` | `insertar`, `todas`, `noLeidas`, `contarNoLeidas`, `marcarLeida`, `borrar` |
 
-Todos los `Cursor` se cierran en un bloque `finally`.
+Todos los `Cursor` se cierran con `try-with-resources`.
 
 ## 14. Cómo ampliar la aplicación
 
-- **Nuevo campo en un medicamento**: añadirlo a la entidad `Medicamento`, subir
-  `version` en `@Database` y añadir una `Migration` (o recrear la base en desarrollo).
+- **Nuevo campo en una tabla**: añadirlo al contrato, a la sentencia `CREATE TABLE` de
+  `BaseDatos`, al modelo de `clases` y al repositorio correspondiente; después subir
+  `DB_VERSION`.
 - **Nueva pantalla**: crear la actividad, heredar de `BaseActivity`, registrarla en
   `AndroidManifest.xml` y añadir su entrada en `menu_drawer.xml` si procede.
 - **Nuevo idioma**: duplicar `values/strings.xml` en `values-xx/strings.xml`.
@@ -267,16 +271,16 @@ Todos los `Cursor` se cierran en un bloque `finally`.
   `BUILD SUCCESSFUL` (AGP 9.4.1, Gradle 9.6.0, JDK 17).
 - Las referencias `R.string`, `R.id`, `R.layout`, `R.menu`, `R.drawable`, `R.array`,
   `R.color`, `R.dimen` y `R.style` del código existen en los recursos.
-- Las 185 claves de `values/strings.xml` y `values-en/strings.xml` coinciden una a una,
+- Las claves de `values/strings.xml` y `values-en/strings.xml` coinciden una a una,
   y los `plurals` de unidades existen en los dos idiomas.
 - Todas las actividades declaradas en el `AndroidManifest.xml` tienen su clase Java.
-- Los 19 layouts y los 11 menús se analizan sin errores.
+- Los layouts y los menús se analizan sin errores.
 - No queda ningún texto visible escrito a mano en los layouts ni en el código Java.
 
 ## 16. Bibliografía y webgrafía
 
 - Documentación oficial de Android Developers: <https://developer.android.com/docs>
-- Guía de Room: <https://developer.android.com/training/data-storage/room>
+- Guía de SQLite en Android: <https://developer.android.com/training/data-storage/sqlite>
 - Guía de `SQLiteOpenHelper`: <https://developer.android.com/reference/android/database/sqlite/SQLiteOpenHelper>
 - RecyclerView: <https://developer.android.com/develop/ui/views/layout/recyclerview>
 - Navigation Drawer: <https://developer.android.com/develop/ui/views/navigation/navigation-drawer>

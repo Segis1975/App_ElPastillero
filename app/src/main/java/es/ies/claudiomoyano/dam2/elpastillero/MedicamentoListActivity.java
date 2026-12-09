@@ -18,9 +18,8 @@ import java.util.Comparator;
 import java.util.List;
 
 import es.ies.claudiomoyano.dam2.elpastillero.adapter.MedicamentoAdapter;
-import es.ies.claudiomoyano.dam2.elpastillero.data.AppDatabase;
-import es.ies.claudiomoyano.dam2.elpastillero.data.Medicamento;
-import es.ies.claudiomoyano.dam2.elpastillero.db.DbHelper;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
+import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;
 
 /**
@@ -30,12 +29,13 @@ import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;
 public class MedicamentoListActivity extends BaseActivity
         implements DialogConfirmar.OnConfirmarListener {
 
+    public static final String EXTRA_FAVORITOS = "extra_favoritos";
+
     private static final int ORDEN_NOMBRE = 0;
     private static final int ORDEN_STOCK = 1;
     private static final int ORDEN_VALORACION = 2;
 
-    private AppDatabase room;
-    private DbHelper db;
+    private MedicamentoReposity repositorio;
     private MedicamentoAdapter adapter;
     private TextView txtVacio;
     private final List<Medicamento> datos = new ArrayList<>();
@@ -49,11 +49,20 @@ public class MedicamentoListActivity extends BaseActivity
     private long pendienteBorrarId = -1;
     // Evita que una búsqueda antigua sobrescriba el resultado de la más reciente.
     private int generacion;
-
+    private long idUsuario;
+    private boolean soloFavoritos;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_medicamento_list);
+        idUsuario = getIntent().getLongExtra("idUsuario", -1);
+        if (idUsuario <= 0) {
+            idUsuario = getIntent().getLongExtra("id", -1);
+        }
+        if (idUsuario <= 0) {
+            idUsuario = Sesion.id(this);
+        }
+        soloFavoritos = getIntent().getBooleanExtra(EXTRA_FAVORITOS, false);
 
         if (savedInstanceState != null) {
             pendienteBorrarId = savedInstanceState.getLong(ESTADO_PENDIENTE, -1);
@@ -64,11 +73,10 @@ public class MedicamentoListActivity extends BaseActivity
 
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle(R.string.med_titulo);
+            getSupportActionBar().setTitle(soloFavoritos ? R.string.fav_titulo : R.string.med_titulo);
         }
 
-        room = AppDatabase.get(this);
-        db = new DbHelper(this);
+        repositorio = new MedicamentoReposity(this);
         txtVacio = findViewById(R.id.txtVacio);
 
         RecyclerView recyclerView = findViewById(R.id.rvMedicamentos);
@@ -87,11 +95,17 @@ public class MedicamentoListActivity extends BaseActivity
 
     private void cargar() {
         final int miGeneracion = ++generacion;
-        AppExecutors.io(() -> {
-            if (filtro.isEmpty()) {
-                return room.medicamentoDao().todos();
+        AppExecutors.<List<Medicamento>>io(() -> {
+            if (idUsuario <= 0) {
+                return filtro.isEmpty() ? repositorio.todos() : repositorio.buscar(patron(filtro));
             }
-            return room.medicamentoDao().buscar("%" + filtro + "%");
+            if (soloFavoritos) {
+                return repositorio.favoritos(idUsuario);
+            }
+            if (filtro.isEmpty()) {
+                return repositorio.todos(idUsuario);
+            }
+            return repositorio.buscar(idUsuario, patron(filtro));
         }, lista -> {
             // Si mientras tanto se ha lanzado otra búsqueda, se descarta.
             if (miGeneracion != generacion || isFinishing() || isDestroyed()) {
@@ -103,6 +117,10 @@ public class MedicamentoListActivity extends BaseActivity
             }
             ordenarYMostrar();
         });
+    }
+
+    private String patron(String texto) {
+        return "%" + texto + "%";
     }
 
     private void ordenarYMostrar() {
@@ -122,12 +140,14 @@ public class MedicamentoListActivity extends BaseActivity
     private void abrirFicha(Medicamento medicamento) {
         Intent intent = new Intent(this, MedicamentoDetalleActivity.class);
         intent.putExtra(MedicamentoDetalleActivity.EXTRA_ID, medicamento.id);
+        intent.putExtra("idUsuario", idUsuario);
         startActivity(intent);
     }
 
     private void abrirFormulario(long id) {
         Intent intent = new Intent(this, MedicamentoEdicionActivity.class);
         intent.putExtra(MedicamentoEdicionActivity.EXTRA_ID, id);
+        intent.putExtra("idUsuario", idUsuario);
         startActivity(intent);
     }
 
@@ -223,11 +243,11 @@ public class MedicamentoListActivity extends BaseActivity
         final long idBorrar = pendienteBorrarId;
         pendienteBorrarId = -1;
         AppExecutors.io(() -> {
-            Medicamento medicamento = room.medicamentoDao().porId(idBorrar);
-            if (medicamento != null) {
-                room.medicamentoDao().borrar(medicamento);
+            if (idUsuario > 0) {
+                repositorio.borrar(idBorrar, idUsuario);
+            } else {
+                repositorio.borrar(idBorrar);
             }
-            db.borrarFavoritosDeMedicamento(idBorrar);
             return true;
         }, resultado -> {
             if (isFinishing() || isDestroyed()) {

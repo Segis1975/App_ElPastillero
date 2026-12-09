@@ -1,143 +1,232 @@
 # Esquema de la base de datos
 
-El proyecto usa dos bases de datos con propósitos distintos:
+El proyecto usa **una única base de datos SQLite** gestionada con
+`SQLiteOpenHelper` (`db/BaseDatos.java`, archivo `ElPastillero.db`, versión 3).
+Todas las entidades de la aplicación viven en el mismo esquema, por lo que las
+claves ajenas y el borrado en cascada funcionan de forma nativa.
 
-| Base de datos | Tecnología | Archivo | Contenido |
-|---|---|---|---|
-| Datos clínicos del catálogo | Room | `pastillero_room.db` | Medicamentos y sus tomas |
-| Datos de la cuenta | SQLite (`SQLiteOpenHelper`) | `pastillero.db` | Usuarios, lista personal y citas |
+Las claves ajenas se activan en `onConfigure()`:
 
-Las dos se crean automáticamente la primera vez que se abre la aplicación.
+```java
+db.setForeignKeyConstraintsEnabled(true);
+```
+
+Todas las relaciones usan `ON DELETE CASCADE`: al borrar un usuario se eliminan
+sus contactos, medicamentos, horarios, tomas, alertas y citas; al borrar un
+medicamento se eliminan sus horarios, tomas y alertas asociadas.
+
+Las fechas y horas se guardan como texto:
+
+- Fecha: `yyyy-MM-dd`
+- Hora: `HH:mm`
+- Fecha y hora completas (alertas): `yyyy-MM-dd HH:mm`
 
 ---
 
-## 1. Room — `pastillero_room.db`
+## 1. `usuario`
 
-### 1.1 `medicamentos` (entidad principal)
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `idusuario` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `nombre` | TEXT | NOT NULL |
+| `dni` | TEXT | UNIQUE |
+| `domicilio` | TEXT | |
+| `localidad` | TEXT | |
+| `codigopostal` | TEXT | |
+| `provincia` | TEXT | |
+| `fecha_nacimiento` | TEXT | `yyyy-MM-dd` |
+| `telefono` | TEXT | |
+| `email` | TEXT | UNIQUE |
+| `password` | TEXT | SHA-256 en hexadecimal |
+| `logado` | TEXT | `SI` / `NO` (recordar sesión) |
+| `activo` | TEXT | `SI` / `NO` |
+
+Las contraseñas nunca se guardan en claro: `Seguridad.sha256()` calcula el hash
+antes de insertar y antes de comparar en el login.
+
+---
+
+## 2. `contacto`
+
+Familiar o persona de confianza que recibe los avisos.
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id_familiar` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `id_usuario` | INTEGER | NOT NULL, FK → `usuario.idusuario` CASCADE |
+| `nombre` | TEXT | NOT NULL |
+| `telefono` | TEXT | |
+| `email` | TEXT | |
+| `recibe_alertas` | INTEGER | 0 / 1 |
+
+**Relación:** `usuario` **1 — N** `contacto`.
+
+---
+
+## 3. `medicamento`
 
 | Columna | Tipo | Descripción |
 |---|---|---|
-| `id` | INTEGER PK AUTOINCREMENT | Identificador |
-| `nombre` | TEXT | Nombre comercial |
+| `idMedicamento` | INTEGER PK AUTOINCREMENT | Identificador |
+| `idUsuario` | INTEGER NOT NULL | FK → `usuario.idusuario` CASCADE |
+| `nombre` | TEXT NOT NULL | Nombre comercial |
 | `principioActivo` | TEXT | Principio activo |
-| `dosis` | TEXT | Texto libre, por ejemplo «1 comprimido cada 8 h» |
-| `unidadesPorToma` | INTEGER | Unidades que se descuentan en cada toma |
+| `dosis` | TEXT | Texto libre: «1 comprimido cada 8 h» |
+| `unidadesPorToma` | INTEGER | Unidades descontadas en cada toma |
 | `stock` | INTEGER | Unidades disponibles |
 | `stockMinimo` | INTEGER | Umbral de aviso de stock bajo |
 | `frecuenciaHoras` | INTEGER | Cada cuántas horas se toma |
 | `tipo` | TEXT | `pastilla`, `jarabe` o `inyeccion` |
 | `presentacion` | TEXT | Comprimidos, cápsulas, vial… |
-| `favorito` | INTEGER (boolean) | Marca de favorito |
+| `favorito` | INTEGER | 0 / 1 (mi lista personal) |
 | `valoracion` | INTEGER | 0 a 5 estrellas |
 | `estado` | TEXT | `activo`, `pausado` o `finalizado` |
 | `notas` | TEXT | Observaciones |
 | `fechaInicio` | INTEGER | Milisegundos desde 1970 |
-| `recordatorio` | INTEGER (boolean) | Recordatorio activo |
-| `creado` | INTEGER | Fecha de alta |
+| `recordatorio` | INTEGER | 0 / 1 |
+| `creado` | INTEGER | Milisegundos de alta |
 
-### 1.2 `tomas` (entidad relacionada 1-N)
+**Relación:** `usuario` **1 — N** `medicamento`.
 
-| Columna | Tipo | Descripción |
+La lista personal de cada usuario no es una tabla aparte: se marca con
+`favorito = 1`, de modo que cada medicamento pertenece ya a un único usuario.
+
+---
+
+## 4. `horario`
+
+Horas habituales a las que hay que tomar cada medicamento.
+
+| Columna | Tipo | Restricciones |
 |---|---|---|
-| `id` | INTEGER PK AUTOINCREMENT | Identificador |
-| `idMedicamento` | INTEGER | Clave ajena a `medicamentos.id` |
-| `fechaHora` | INTEGER | Milisegundos desde 1970 |
-| `cantidad` | INTEGER | Unidades de esa toma |
-| `tomada` | INTEGER (boolean) | 0 pendiente, 1 tomada |
-| `observaciones` | TEXT | Notas de la toma |
+| `id_horario` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `id_medicamento` | INTEGER | NOT NULL, FK → `medicamento.idMedicamento` CASCADE |
+| `fecha` | TEXT | `yyyy-MM-dd` |
+| `hora` | TEXT | NOT NULL, `HH:mm` |
+| `dosis` | TEXT | Dosis de esa hora |
+| `dias_semana` | TEXT | `L,M,X,J,V,S,D` |
+| `activo` | INTEGER | 0 / 1 |
 
-**Relación:** `medicamentos` **1 — N** `tomas`.
+**Relación:** `medicamento` **1 — N** `horario`.
 
-```java
-@ForeignKey(
-        entity = Medicamento.class,
-        parentColumns = "id",
-        childColumns = "idMedicamento",
-        onDelete = ForeignKey.CASCADE
-)
+---
+
+## 5. `toma`
+
+Cada toma registrada pertenece a un horario.
+
+| Columna | Tipo | Restricciones |
+|---|---|---|
+| `id_toma` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `id_horario` | INTEGER | NOT NULL, FK → `horario.id_horario` CASCADE |
+| `fecha` | TEXT | NOT NULL, `yyyy-MM-dd` |
+| `hora_prevista` | TEXT | `HH:mm` |
+| `hora_real` | TEXT | `HH:mm` o NULL |
+| `estado` | TEXT | `PENDIENTE`, `TOMADA` u `OMITIDA` |
+| `observaciones` | TEXT | |
+
+**Relación:** `horario` **1 — N** `toma`.
+
+Para listar una toma con su medicamento se hace un `JOIN`:
+
+```sql
+SELECT t.*, m.idMedicamento, m.nombre, m.unidadesPorToma
+FROM toma t
+JOIN horario h ON h.id_horario = t.id_horario
+JOIN medicamento m ON m.idMedicamento = h.id_medicamento
+WHERE m.idUsuario = ?
+ORDER BY t.fecha DESC, t.hora_prevista DESC
 ```
 
-Al borrar un medicamento, Room borra automáticamente todas sus tomas. Además se declara
-un índice sobre `idMedicamento` para acelerar las consultas.
-
-### 1.3 Datos iniciales
-
-Se insertan directamente en el callback `onCreate` de `AppDatabase`:
-
-- 6 medicamentos: Paracetamol, Ibuprofeno, Omeprazol, Metformina, Jarabe para la tos y Vitamina D.
-- 1 toma asociada al primer medicamento (Paracetamol), para que la relación 1-N se vea
-  desde el primer arranque.
+Ese resultado se mapea a `clases.TomaDetalle`, que es lo que consumen los
+adaptadores.
 
 ---
 
-## 2. SQLite — `pastillero.db`
-
-Definida en `db/DbHelper.java` (`DB_VERSION = 1`).
-
-### 2.1 `usuarios`
+## 6. `alerta`
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| `_id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
-| `nombre` | TEXT | NOT NULL |
-| `email` | TEXT | NOT NULL UNIQUE |
-| `password` | TEXT | NOT NULL (SHA-256 en hexadecimal) |
-| `creado` | INTEGER | NOT NULL |
+| `id_alerta` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `id_usuario` | INTEGER | NOT NULL, FK → `usuario.idusuario` CASCADE |
+| `id_medicamento` | INTEGER | FK → `medicamento.idMedicamento` CASCADE |
+| `tipo` | TEXT | NOT NULL (`STOCK`, `TOMA`, `CITA`…) |
+| `mensaje` | TEXT | NOT NULL |
+| `fecha_hora` | TEXT | NOT NULL, `yyyy-MM-dd HH:mm` |
+| `leida` | INTEGER | 0 / 1 |
 
-Las contraseñas nunca se guardan en claro: `Seguridad.sha256()` calcula el hash antes de
-insertar y antes de comparar en el login.
+**Relaciones:** `usuario` **1 — N** `alerta`; `medicamento` **1 — N**
+`alerta`.
 
-### 2.2 `favoritos` (lista personal de cada usuario)
+---
 
-| Columna | Tipo | Restricciones |
-|---|---|---|
-| `_id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
-| `idUsuario` | INTEGER | NOT NULL, FK → `usuarios._id` ON DELETE CASCADE |
-| `idMedicamento` | INTEGER | NOT NULL (id de Room) |
-| `nombreMedicamento` | TEXT | NOT NULL (copia para poder listar sin abrir Room) |
-| `nota` | TEXT | Nota personal del usuario |
-| `fecha` | INTEGER | NOT NULL |
-
-Restricción `UNIQUE(idUsuario, idMedicamento)`: un mismo medicamento no puede repetirse
-en la lista de un mismo usuario, pero sí puede estar en las listas de usuarios distintos.
-Esa es la clave para que cada cuenta tenga su propia lista personal.
-
-### 2.3 `citas`
+## 7. `CitaMedica`
 
 | Columna | Tipo | Restricciones |
 |---|---|---|
-| `_id` | INTEGER | PRIMARY KEY AUTOINCREMENT |
-| `idUsuario` | INTEGER | NOT NULL, FK → `usuarios._id` ON DELETE CASCADE |
-| `especialidad` | TEXT | NOT NULL |
-| `medico` | TEXT | |
+| `idcita` | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| `idUsuario` | INTEGER | NOT NULL, FK → `usuario.idusuario` CASCADE |
+| `fecha` | TEXT | NOT NULL, `yyyy-MM-dd` |
+| `hora` | TEXT | NOT NULL, `HH:mm` |
 | `lugar` | TEXT | |
-| `fechaHora` | INTEGER | NOT NULL |
-| `notas` | TEXT | |
+| `especialista` | TEXT | |
+| `nombremedico` | TEXT | |
+| `motivo` | TEXT | |
+| `observaciones` | TEXT | |
+| `estado` | TEXT | `PENDIENTE`, `REALIZADA`… |
 
-Las claves ajenas se activan en `onConfigure()` con
-`db.setForeignKeyConstraintsEnabled(true)`, porque SQLite las ignora por defecto.
+**Relación:** `usuario` **1 — N** `CitaMedica`.
 
-### 2.4 Datos iniciales
+---
 
-- Usuario 1: `Sergio` · `sergio@pastillero.es` · contraseña `1234`.
-- Usuario 2: `Ana` · `ana@pastillero.es` · contraseña `1234`.
-- 2 elementos de la lista personal del usuario 1 (Paracetamol e Ibuprofeno).
-- 2 citas del usuario 1 (Medicina general mañana a las 10:00 y Cardiología dentro de 10 días).
+## 8. Resumen de relaciones
 
-Ana no tiene favoritos ni citas: sirve para comprobar de un vistazo que los datos están
+```
+usuario 1──N contacto
+usuario 1──N medicamento 1──N horario 1──N toma
+usuario 1──N alerta
+usuario 1──N CitaMedica
+medicamento 1──N alerta
+```
+
+---
+
+## 9. Acceso a los datos
+
+Cada tabla tiene su contrato (`db/*Contract.java`) y su repositorio:
+
+| Tabla | Contrato | Repositorio |
+|---|---|---|
+| `usuario` | `UsuarioContact` | `UsuarioReposity` |
+| `contacto` | `ContactoContact` | `ContactoReposity` |
+| `medicamento` | `MedicamentoContract` | `MedicamentoReposity` |
+| `horario` | `HorarioContract` | `HorarioReposity` |
+| `toma` | `TomaContract` | `TomaReposity` |
+| `alerta` | `AlertaContract` | `AlertaReposity` |
+| `CitaMedica` | `CitaMedicaContract` | `CitaMedicaReposity` |
+
+Los repositorios exponen operaciones CRUD y consultas con `JOIN`. Las
+actividades las ejecutan fuera del hilo principal con `AppExecutors`.
+
+---
+
+## 10. Datos iniciales
+
+La primera vez que se crea la base de datos (`onCreate` → `DatosIniciales`)
+se insertan:
+
+- **Usuarios:** `Sergio` · `sergio@pastillero.es` · `1234` y `Ana` ·
+  `ana@pastillero.es` · `1234`.
+- **Contacto:** María Manzanera, asociada a Sergio.
+- **Medicamentos de Sergio:** Paracetamol, Ibuprofeno, Omeprazol, Metformina,
+  Jarabe para la tos y Vitamina D.
+- **Horarios:** 8 horas de toma repartidas entre esos medicamentos.
+- **Tomas:** 3 tomas del día de hoy (una ya realizada y dos pendientes).
+- **Alerta:** aviso de stock bajo de Metformina.
+- **Citas:** dos citas de Sergio (Medicina general y Cardiología).
+
+Ana no tiene medicamentos ni citas: sirve para comprobar que los datos están
 separados por usuario.
 
----
-
-## 3. Relación entre las dos bases de datos
-
-Room no conoce la tabla `favoritos`, así que el enlace se hace por el identificador:
-
-- `favoritos.idMedicamento` guarda el `id` de `medicamentos`.
-- Al abrir un elemento de la lista personal se consulta Room con ese id.
-- Al borrar un medicamento se llama a `DbHelper.borrarFavoritosDeMedicamento(id)` para
-  limpiar las listas de todos los usuarios, porque las dos bases de datos son
-  independientes y Room no puede aplicar la cascada sobre SQLite.
-
-`nombreMedicamento` se guarda también en `favoritos` para poder pintar la lista al instante,
-aunque el medicamento se hubiera borrado.
+Al cambiar `DB_VERSION`, `onUpgrade()` elimina las tablas en orden inverso a sus
+dependencias y vuelve a crearlas con los datos iniciales.

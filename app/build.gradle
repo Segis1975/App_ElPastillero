@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace 'es.ies.claudiomoyano.dam2.elpastillero'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "es.ies.claudiomoyano.dam2.elpastillero"
@@ -38,8 +38,4 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
     implementation 'androidx.cardview:cardview:1.0.0'
-
-    // Room: base de datos de la entidad principal (Medicamento) y su relacionada (Toma).
-    implementation 'androidx.room:room-runtime:2.6.1'
-    annotationProcessor 'androidx.room:room-compiler:2.6.1'
 }

@@ -12,9 +12,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
-import es.ies.claudiomoyano.dam2.elpastillero.db.DbHelper;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.CitaMedica;
+import es.ies.claudiomoyano.dam2.elpastillero.db.CitaMedicaReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
-import es.ies.claudiomoyano.dam2.elpastillero.model.Cita;
 
 /**
  * Formulario de alta y edición de citas. La fecha y la hora se eligen con el
@@ -26,9 +26,10 @@ public class CitaEdicionActivity extends BaseActivity
     public static final String EXTRA_ID = "extra_id_cita";
     private static final String ESTADO_FECHA = "estado_fecha_cita";
 
-    private DbHelper db;
+    private CitaMedicaReposity repositorio;
     private long id = -1;
-    private Cita cita;
+    private long idUsuario = -1;
+    private CitaMedica cita;
     private long fechaHora = 0;
 
     private Spinner spEspecialidad;
@@ -48,7 +49,8 @@ public class CitaEdicionActivity extends BaseActivity
         }
 
         id = getIntent().getLongExtra(EXTRA_ID, -1);
-        db = new DbHelper(this);
+        idUsuario = resolverIdUsuario();
+        repositorio = new CitaMedicaReposity(this);
 
         spEspecialidad = findViewById(R.id.spEspecialidad);
         etMedico = findViewById(R.id.etMedico);
@@ -83,19 +85,21 @@ public class CitaEdicionActivity extends BaseActivity
         findViewById(R.id.btnCancelarCita).setOnClickListener(v -> finish());
     }
 
+    private long resolverIdUsuario() {
+        long usuario = Sesion.id(this);
+        if (usuario <= 0) {
+            usuario = getIntent().getLongExtra("idUsuario", -1);
+        }
+        if (usuario <= 0) {
+            usuario = getIntent().getLongExtra("id", -1);
+        }
+        return usuario;
+    }
+
     private void cargar(boolean aplicar) {
-        AppExecutors.io(() -> db.citas(Sesion.id(this)), lista -> {
-            if (lista == null || isFinishing() || isDestroyed()) {
-                return;
-            }
-            Cita encontrada = null;
-            for (Cita c : lista) {
-                if (c.id == id) {
-                    encontrada = c;
-                    break;
-                }
-            }
-            if (encontrada == null) {
+        final long idCita = id;
+        AppExecutors.<CitaMedica>io(() -> repositorio.porId(idCita), encontrada -> {
+            if (encontrada == null || isFinishing() || isDestroyed()) {
                 return;
             }
             cita = encontrada;
@@ -105,22 +109,22 @@ public class CitaEdicionActivity extends BaseActivity
         });
     }
 
-    private void mostrar(Cita c) {
-        etMedico.setText(c.medico);
-        etLugar.setText(c.lugar);
-        etNotas.setText(c.notas);
-        if (!TextUtils.isEmpty(c.especialidad)) {
+    private void mostrar(CitaMedica c) {
+        etMedico.setText(c.getNombremedico());
+        etLugar.setText(c.getLugar());
+        etNotas.setText(c.getObservaciones());
+        if (!TextUtils.isEmpty(c.getEspecialista())) {
             // Se busca la posición sin convertir el adaptador: así no hay
             // "unchecked cast" y funciona con cualquier ArrayAdapter.
             android.widget.Adapter adaptador = spEspecialidad.getAdapter();
             for (int i = 0; i < adaptador.getCount(); i++) {
-                if (c.especialidad.contentEquals(String.valueOf(adaptador.getItem(i)))) {
+                if (c.getEspecialista().contentEquals(String.valueOf(adaptador.getItem(i)))) {
                     spEspecialidad.setSelection(i);
                     break;
                 }
             }
         }
-        fechaHora = c.fechaHora;
+        fechaHora = FechaUtil.desdeTexto(c.getFecha(), c.getHora());
         mostrarFecha();
     }
 
@@ -138,27 +142,36 @@ public class CitaEdicionActivity extends BaseActivity
             Toast.makeText(this, R.string.cita_falta_fecha, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (idUsuario <= 0) {
+            Toast.makeText(this, R.string.error_generico, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (id > 0 && cita == null) {
             Toast.makeText(this, R.string.error_generico, Toast.LENGTH_SHORT).show();
             return;
         }
 
         final boolean esNueva = id <= 0;
-        final Cita c = esNueva ? new Cita() : cita;
+        final CitaMedica c = esNueva ? new CitaMedica() : cita;
 
-        c.idUsuario = Sesion.id(this);
-        c.especialidad = spEspecialidad.getSelectedItem() == null
-                ? "" : spEspecialidad.getSelectedItem().toString();
-        c.medico = etMedico.getText().toString().trim();
-        c.lugar = etLugar.getText().toString().trim();
-        c.notas = etNotas.getText().toString().trim();
-        c.fechaHora = fechaHora;
+        c.setFecha(FechaUtil.textoFecha(fechaHora));
+        c.setHora(FechaUtil.textoHora(fechaHora));
+        c.setEspecialista(spEspecialidad.getSelectedItem() == null
+                ? "" : spEspecialidad.getSelectedItem().toString());
+        c.setNombremedico(etMedico.getText().toString().trim());
+        c.setLugar(etLugar.getText().toString().trim());
+        c.setObservaciones(etNotas.getText().toString().trim());
+        if (esNueva) {
+            c.setMotivo("");
+            c.setEstado("PENDIENTE");
+        }
 
-        AppExecutors.io(() -> {
+        final long usuario = idUsuario;
+        AppExecutors.<Long>io(() -> {
             if (esNueva) {
-                return db.insertarCita(c);
+                return repositorio.insertar(usuario, c);
             }
-            return (long) db.actualizarCita(c);
+            return (long) repositorio.actualizar(usuario, c);
         }, resultado -> {
             if (isFinishing() || isDestroyed()) {
                 return;

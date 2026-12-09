@@ -11,10 +11,13 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.List;
+
 import es.ies.claudiomoyano.dam2.elpastillero.adapter.CitaAdapter;
-import es.ies.claudiomoyano.dam2.elpastillero.db.DbHelper;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.CitaMedica;
+import es.ies.claudiomoyano.dam2.elpastillero.db.CitaMedicaReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;
-import es.ies.claudiomoyano.dam2.elpastillero.model.Cita;
 
 /**
  * Listado de citas médicas (SQLite) con alta, edición y borrado.
@@ -24,9 +27,10 @@ public class CitaListActivity extends BaseActivity
 
     private static final String ESTADO_PENDIENTE = "estado_pendiente_cita";
 
-    private DbHelper db;
+    private CitaMedicaReposity repositorio;
     private CitaAdapter adapter;
     private TextView txtVacio;
+    private long idUsuario = -1;
     private long pendienteBorrarId = -1;
 
     @Override
@@ -43,7 +47,8 @@ public class CitaListActivity extends BaseActivity
             getSupportActionBar().setTitle(R.string.citas_titulo);
         }
 
-        db = new DbHelper(this);
+        idUsuario = resolverIdUsuario();
+        repositorio = new CitaMedicaReposity(this);
         txtVacio = findViewById(R.id.txtVacio);
 
         RecyclerView recyclerView = findViewById(R.id.rvCitas);
@@ -60,22 +65,38 @@ public class CitaListActivity extends BaseActivity
         cargar();
     }
 
-    private void cargar() {
-        long idUsuario = Sesion.id(this);
-        AppExecutors.io(() -> db.citas(idUsuario), lista -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            adapter.setElementos(lista);
-            boolean vacio = lista == null || lista.isEmpty();
-            txtVacio.setVisibility(vacio ? View.VISIBLE : View.GONE);
-        });
+    private long resolverIdUsuario() {
+        long id = Sesion.id(this);
+        if (id <= 0) {
+            id = getIntent().getLongExtra("id", -1);
+        }
+        if (id <= 0) {
+            id = getIntent().getLongExtra("idUsuario", -1);
+        }
+        return id;
     }
 
-    private void abrirEdicion(Cita cita) {
+    private void cargar() {
+        final long usuario = idUsuario;
+        AppExecutors.<List<CitaMedica>>io(
+                () -> usuario > 0 ? repositorio.todos(usuario)
+                        : java.util.Collections.emptyList(),
+                lista -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    adapter.setElementos(lista);
+                    boolean vacio = lista == null || lista.isEmpty();
+                    txtVacio.setVisibility(vacio ? View.VISIBLE : View.GONE);
+                });
+    }
+
+    private void abrirEdicion(CitaMedica cita) {
         Intent intent = new Intent(this, CitaEdicionActivity.class);
         if (cita != null) {
             intent.putExtra(CitaEdicionActivity.EXTRA_ID, cita.id);
+        } else {
+            intent.putExtra("idUsuario", idUsuario);
         }
         startActivity(intent);
     }
@@ -106,7 +127,7 @@ public class CitaListActivity extends BaseActivity
 
     @Override
     public boolean onContextItemSelected(@NonNull MenuItem item) {
-        Cita cita = adapter.getSeleccionada();
+        CitaMedica cita = adapter.getSeleccionada();
         if (cita == null) {
             return super.onContextItemSelected(item);
         }
@@ -130,9 +151,9 @@ public class CitaListActivity extends BaseActivity
             return;
         }
         final long idCita = pendienteBorrarId;
+        final long usuario = idUsuario;
         pendienteBorrarId = -1;
-        long idUsuario = Sesion.id(this);
-        AppExecutors.io(() -> db.borrarCita(idCita, idUsuario), filas -> {
+        AppExecutors.<Integer>io(() -> repositorio.borrar(idCita, usuario), filas -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }

@@ -18,7 +18,7 @@ import java.util.List;
 
 import es.ies.claudiomoyano.dam2.elpastillero.FechaUtil;
 import es.ies.claudiomoyano.dam2.elpastillero.R;
-import es.ies.claudiomoyano.dam2.elpastillero.model.Cita;
+import es.ies.claudiomoyano.dam2.elpastillero.clases.CitaMedica;
 
 /**
  * Adaptador de citas médicas (SQLite). Un clic abre la edición y una pulsación
@@ -28,13 +28,13 @@ public class CitaAdapter extends RecyclerView.Adapter<CitaAdapter.ViewHolder>
         implements View.OnCreateContextMenuListener {
 
     public interface OnCitaClick {
-        void onCita(Cita cita);
+        void onCita(CitaMedica cita);
     }
 
     private final Context contexto;
     private final OnCitaClick click;
-    private final List<Cita> elementos = new ArrayList<>();
-    private Cita seleccionada;
+    private final List<CitaMedica> elementos = new ArrayList<>();
+    private CitaMedica seleccionada;
 
     public CitaAdapter(Context contexto, OnCitaClick click) {
         this.contexto = contexto;
@@ -42,7 +42,7 @@ public class CitaAdapter extends RecyclerView.Adapter<CitaAdapter.ViewHolder>
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    public void setElementos(List<Cita> lista) {
+    public void setElementos(List<CitaMedica> lista) {
         elementos.clear();
         if (lista != null) {
             elementos.addAll(lista);
@@ -50,13 +50,13 @@ public class CitaAdapter extends RecyclerView.Adapter<CitaAdapter.ViewHolder>
         notifyDataSetChanged();
     }
 
-    public Cita getSeleccionada() {
+    public CitaMedica getSeleccionada() {
         return seleccionada;
     }
 
     @NonNull
     @Override
-    public  ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View vista = LayoutInflater.from(contexto).inflate(R.layout.item_cita, parent, false);
         vista.setOnCreateContextMenuListener(this);
         return new ViewHolder(vista);
@@ -64,14 +64,17 @@ public class CitaAdapter extends RecyclerView.Adapter<CitaAdapter.ViewHolder>
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Cita cita = elementos.get(position);
+        CitaMedica cita = elementos.get(position);
 
-        holder.especialidad.setText(cita.especialidad);
-        holder.medico.setText(TextUtils.isEmpty(cita.medico) ? "" : cita.medico);
-        holder.lugar.setText(TextUtils.isEmpty(cita.lugar) ? "" : cita.lugar);
+        holder.especialidad.setText(TextUtils.isEmpty(cita.getEspecialista())
+                ? "" : cita.getEspecialista());
+        holder.medico.setText(TextUtils.isEmpty(cita.getNombremedico())
+                ? "" : cita.getNombremedico());
+        holder.lugar.setText(TextUtils.isEmpty(cita.getLugar()) ? "" : cita.getLugar());
 
-        String fecha = FechaUtil.fecha(cita.fechaHora);
-        String hora = FechaUtil.hora(cita.fechaHora);
+        long millis = FechaUtil.desdeTexto(cita.getFecha(), cita.getHora());
+        String fecha = millis > 0 ? FechaUtil.fecha(millis) : texto(cita.getFecha());
+        String hora = TextUtils.isEmpty(cita.getHora()) ? "" : cita.getHora();
         holder.fechaHora.setText(contexto.getString(R.string.cita_fecha_hora, fecha, hora));
 
         holder.itemView.setOnClickListener(v -> click.onCita(cita));
@@ -82,12 +85,17 @@ public class CitaAdapter extends RecyclerView.Adapter<CitaAdapter.ViewHolder>
         });
     }
 
+    private String texto(String valor) {
+        return valor == null ? "" : valor;
+    }
+
     @Override
     public void onCreateContextMenu(ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
         if (seleccionada == null) {
             return;
         }
-        menu.setHeaderTitle(seleccionada.especialidad);
+        menu.setHeaderTitle(TextUtils.isEmpty(seleccionada.getEspecialista())
+                ? contexto.getString(R.string.menu_citas) : seleccionada.getEspecialista());
         new MenuInflater(contexto).inflate(R.menu.menu_contextual_cita, menu);
     }
 

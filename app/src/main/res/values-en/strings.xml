@@ -99,6 +99,12 @@
     <string name="detalle_eliminar_titulo">Delete medicine</string>
     <string name="detalle_eliminar_msg">The medicine and all its doses will be deleted. Continue?</string>
     <string name="detalle_no_encontrado">Medicine not found</string>
+    <string name="detalle_tab_datos">Data</string>
+    <string name="detalle_tab_foto">Photo</string>
+    <string name="detalle_tipo">Type: %1$s</string>
+    <string name="detalle_favorito_actual">Favourite medicine: %1$s</string>
+    <string name="detalle_favorito_ninguno">Favourite medicine: none</string>
+    <string name="detalle_quitar_favorito">Remove from my personal list</string>
 
     <!-- Status -->
     <string name="estado_activo">Active</string>
@@ -200,7 +206,7 @@
     <string name="ajustes_tema_oscuro">Dark</string>
     <string name="ajustes_perfil">My profile</string>
     <string name="ajustes_borrar_cuenta">Delete my account</string>
-    <string name="ajustes_borrar_cuenta_msg">Your account, personal list and appointments will be deleted. This cannot be undone.</string>
+    <string name="ajustes_borrar_cuenta_msg">Your account and all your data (medicines, schedules, doses, alerts, contacts and appointments) will be deleted. This cannot be undone.</string>
     <string name="ajustes_cuenta_borrada">Account deleted</string>
     <string name="perfil_titulo">Edit profile</string>
     <string name="perfil_guardado">Profile updated</string>
@@ -220,7 +226,7 @@
     <string name="acerca_repo">Project repository on GitHub</string>
     <!-- Single repository URL: change it here only, no Java changes needed. -->
     <string name="url_repositorio">https://github.com/Segis1975/App_ElPastillero</string>
-    <string name="acerca_tecnologias">Technologies: Java, Android, SQLite, Room and Material Components</string>
+    <string name="acerca_tecnologias">Technologies: Java, Android, SQLite and Material Components</string>
     <string name="acerca_manual">User manual and technical manual included in the docs folder of the repository.</string>
     <string name="acerca_no_navegador">No browser application available</string>
 
@@ -229,4 +235,41 @@
     <string name="cd_medicamento">Medicine icon</string>
     <string name="cd_alerta">Low stock warning</string>
     <string name="cd_avatar">User avatar</string>
-</resources>
+    <string name="cd_usuario">User</string>
+    <string name="cd_contacto">Contact</string>
+
+    <!-- User and contact -->
+    <string name="nombre">Name</string>
+    <string name="dniusuario">ID number</string>
+    <string name="direccionUsuario">Address</string>
+    <string name="localidadUsuario">Town</string>
+    <string name="codigopostal">Postcode</string>
+    <string name="provincis">Province</string>
+    <string name="telefono">Phone</string>
+    <string name="correo_electronico">Email address</string>
+    <string name="guardarUsuario">Save changes</string>
+    <string name="marque_si_desea_recibir_las_notificcaiones_tomas">Tick if you want to receive dose reminders</string>
+    <string name="maque_para_recibur_notiifcaciones">Tick to receive notifications</string>
+    <string name="usuario">User</string>
+    <string name="contacto">Contact</string>
+    <string name="cont_guardar_cambios">Save changes</string>
+    <string-array name="categorias_medicamentos">
+        <item>Choose a category</item>
+        <item>Analgesics</item>
+        <item>Antibiotics</item>
+        <item>Anti-inflammatories</item>
+        <item>Antihistamines</item>
+        <item>Antihypertensives</item>
+        <item>Antidiabetics</item>
+        <item>Gastric protectors</item>
+        <item>Anticoagulants</item>
+        <item>Vitamins and supplements</item>
+        <item>Digestives</item>
+        <item>Antidepressants</item>
+        <item>Bronchodilators</item>
+        <item>Antifungals</item>
+        <item>Antivirals</item>
+        <item>Others</item>
+    </string-array>
+
+   </resources>
