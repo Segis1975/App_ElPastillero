@@ -1,5 +1,7 @@
 package es.ies.claudiomoyano.dam2.elpastillero.Fragments;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -21,38 +23,64 @@ import java.util.List;
 
 import es.ies.claudiomoyano.dam2.elpastillero.AppExecutors;
 import es.ies.claudiomoyano.dam2.elpastillero.FechaUtil;
-import es.ies.claudiomoyano.dam2.elpastillero.MedicamentoDetalleActivity;
 import es.ies.claudiomoyano.dam2.elpastillero.R;
+import es.ies.claudiomoyano.dam2.elpastillero.RegistroTomaActivity;
 import es.ies.claudiomoyano.dam2.elpastillero.adapter.TomaAdapter;
 import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
 import es.ies.claudiomoyano.dam2.elpastillero.clases.TomaDetalle;
 import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.db.TomaReposity;
-import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
 
 /**
  * Pestaña de datos de la ficha del medicamento: información, favorito y tomas.
- * Carga el medicamento por su id desde el repositorio, igual que hace la
- * actividad, para no pasar objetos no serializables entre pantallas.
+ *
+ * <p>Se crea con {@link #newInstance(long)} y recibe el id del medicamento por
+ * un {@link Bundle}. Para avisar a la actividad usa la interfaz
+ * {@link CallbackFicha}, que se asigna en {@link #onAttach(Context)} y se
+ * libera en {@link #onDetach()}.</p>
  */
 public class DatosMedicamentoFragment extends Fragment {
+
+    /**
+     * Callback que implementa la actividad que contiene la ficha.
+     * Equivale a {@code FichaFragment.CallbackFicha} del ejercicio.
+     */
+    public interface CallbackFicha {
+        void onFavoritoCambiado(boolean favorito);
+    }
 
     private static final String ARG_ID = "arg_id_medicamento";
 
     private long idMedicamento = -1;
+    private Medicamento medicamento;
     private MedicamentoReposity repositorio;
     private TomaReposity tomaReposity;
+    private CallbackFicha callback;
 
     private TomaAdapter adapter;
     private TextView txtSinTomas;
     private Button btnFavorito;
 
-    public static DatosMedicamentoFragment nuevaInstancia(long idMedicamento) {
+    public static DatosMedicamentoFragment newInstance(long idMedicamento) {
         DatosMedicamentoFragment fragment = new DatosMedicamentoFragment();
         Bundle argumentos = new Bundle();
         argumentos.putLong(ARG_ID, idMedicamento);
         fragment.setArguments(argumentos);
         return fragment;
+    }
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+        if (context instanceof CallbackFicha) {
+            callback = (CallbackFicha) context;
+        }
+    }
+
+    @Override
+    public void onDetach() {
+        super.onDetach();
+        callback = null;
     }
 
     @Nullable
@@ -83,16 +111,18 @@ public class DatosMedicamentoFragment extends Fragment {
         recyclerView.setAdapter(adapter);
 
         btnFavorito.setOnClickListener(v -> {
-            if (getActivity() instanceof MedicamentoDetalleActivity) {
-                ((MedicamentoDetalleActivity) getActivity()).cambiarFavorito();
+            // Se comprueba que la Activity implementa la interfaz antes de usarla.
+            if (callback != null && medicamento != null) {
+                callback.onFavoritoCambiado(!medicamento.favorito);
             }
         });
 
-        view.findViewById(R.id.btnAnadirToma).setOnClickListener(v -> DialogFechaHora
-                .newInstance(System.currentTimeMillis())
-                .show(getParentFragmentManager(), "fecha_toma"));
-
-        actualizarBotonFavorito(esFavoritoEnActividad());
+        // PartidaActivity del ejercicio -> RegistroTomaActivity.
+        view.findViewById(R.id.btnAnadirToma).setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), RegistroTomaActivity.class);
+            intent.putExtra(RegistroTomaActivity.EXTRA_ID_MEDICAMENTO, idMedicamento);
+            startActivity(intent);
+        });
     }
 
     @Override
@@ -106,18 +136,17 @@ public class DatosMedicamentoFragment extends Fragment {
         cargar();
     }
 
+    /** La actividad llama a este método para mantener sincronizado el botón. */
     public void actualizarBotonFavorito(boolean favorito) {
+        if (medicamento != null) {
+            medicamento.favorito = favorito;
+        }
         if (btnFavorito == null) {
             return;
         }
         btnFavorito.setText(favorito
                 ? R.string.detalle_quitar_favorito
                 : R.string.detalle_favorito);
-    }
-
-    private boolean esFavoritoEnActividad() {
-        return getActivity() instanceof MedicamentoDetalleActivity
-                && ((MedicamentoDetalleActivity) getActivity()).esFavorito();
     }
 
     private void cargar() {
@@ -138,7 +167,6 @@ public class DatosMedicamentoFragment extends Fragment {
                 return;
             }
             mostrar(datos.medicamento, datos.tomas);
-            actualizarBotonFavorito(esFavoritoEnActividad());
         });
     }
 
@@ -148,6 +176,7 @@ public class DatosMedicamentoFragment extends Fragment {
             return;
         }
 
+        medicamento = m;
         TextView txtNombre = vista.findViewById(R.id.txtNombreDetalle);
         TextView txtTipo = vista.findViewById(R.id.txtTipoDetalle);
         TextView txtPrincipio = vista.findViewById(R.id.txtPrincipioDetalle);
@@ -172,6 +201,8 @@ public class DatosMedicamentoFragment extends Fragment {
 
         progreso.setMax(Math.max(1, Math.max(m.stock, m.stockMinimo)));
         progreso.setProgress(m.stock);
+
+        actualizarBotonFavorito(m.favorito);
 
         adapter.setElementos(tomas);
         boolean vacio = tomas == null || tomas.isEmpty();

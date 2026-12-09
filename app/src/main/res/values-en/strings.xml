@@ -159,6 +159,12 @@
     <string name="toma_marcar">Mark as taken</string>
     <string name="toma_fecha">Date and time</string>
     <string name="toma_sin_stock">Not enough stock left</string>
+    <string name="toma_error">Could not register the dose</string>
+    <string name="registro_toma_titulo">Register dose</string>
+    <string name="registro_toma_ayuda">Choose the date and time of the dose</string>
+    <string name="registro_toma_guardar">Save dose</string>
+    <string name="registro_toma_contador">Registered doses: %1$d</string>
+    <string name="registro_toma_contador_cero">Registered doses: 0</string>
 
     <!-- Appointments -->
     <string name="citas_titulo">Medical appointments</string>

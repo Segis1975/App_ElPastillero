@@ -16,9 +16,7 @@ import es.ies.claudiomoyano.dam2.elpastillero.Fragments.DatosMedicamentoFragment
 import es.ies.claudiomoyano.dam2.elpastillero.Fragments.FotoMedicamentoFragment;
 import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
 import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
-import es.ies.claudiomoyano.dam2.elpastillero.db.TomaReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;
-import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
 
 /**
  * Ficha del medicamento con dos pestañas: Datos y Foto.
@@ -29,7 +27,7 @@ import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogFechaHora;
  * botón del fragment siempre quedan sincronizados.</p>
  */
 public class MedicamentoDetalleActivity extends BaseActivity
-        implements DialogConfirmar.OnConfirmarListener, DialogFechaHora.OnFechaHoraListener {
+        implements DialogConfirmar.OnConfirmarListener, DatosMedicamentoFragment.CallbackFicha {
 
     public static final String EXTRA_ID = "extra_id_medicamento";
 
@@ -38,7 +36,6 @@ public class MedicamentoDetalleActivity extends BaseActivity
     private static final int PESTANA_FOTO = 1;
 
     private MedicamentoReposity repositorio;
-    private TomaReposity tomaReposity;
     private long idMedicamento = -1;
     private long idUsuario = -1;
     private Medicamento medicamento;
@@ -57,7 +54,6 @@ public class MedicamentoDetalleActivity extends BaseActivity
         idMedicamento = getIntent().getLongExtra(EXTRA_ID, -1);
         idUsuario = resolverIdUsuario();
         repositorio = new MedicamentoReposity(this);
-        tomaReposity = new TomaReposity(this);
 
         txtFavorito = findViewById(R.id.txtFavorito);
         Button btnDatos = findViewById(R.id.btnDatos);
@@ -101,8 +97,8 @@ public class MedicamentoDetalleActivity extends BaseActivity
     /** Sustituye el fragment del contenedor por la pestaña indicada. */
     private void mostrarPestana(int pestana) {
         Fragment fragment = pestana == PESTANA_FOTO
-                ? FotoMedicamentoFragment.nuevaInstancia(idMedicamento)
-                : DatosMedicamentoFragment.nuevaInstancia(idMedicamento);
+                ? FotoMedicamentoFragment.newInstance(idMedicamento)
+                : DatosMedicamentoFragment.newInstance(idMedicamento);
 
         getSupportFragmentManager()
                 .beginTransaction()
@@ -154,14 +150,15 @@ public class MedicamentoDetalleActivity extends BaseActivity
     }
 
     /**
-     * Lo llama el botón Favorito del fragment. La actividad invierte el estado,
-     * actualiza el TextView y lo guarda en la base de datos.
+     * Callback que llama el fragment al pulsar Favorito. La actividad es la
+     * dueña del estado: lo guarda, actualiza el TextView y avisa al fragment.
      */
-    public void cambiarFavorito() {
+    @Override
+    public void onFavoritoCambiado(boolean favorito) {
         if (medicamento == null) {
             return;
         }
-        medicamento.favorito = !medicamento.favorito;
+        medicamento.favorito = favorito;
         actualizarTextoFavorito();
         notificarFavoritoAlFragment();
 
@@ -170,24 +167,12 @@ public class MedicamentoDetalleActivity extends BaseActivity
         });
     }
 
-    public boolean esFavorito() {
-        return medicamento != null && medicamento.favorito;
-    }
-
     private void notificarFavoritoAlFragment() {
         Fragment actual = getSupportFragmentManager()
                 .findFragmentById(R.id.contenedorFragment);
         if (actual instanceof DatosMedicamentoFragment) {
-            ((DatosMedicamentoFragment) actual).actualizarBotonFavorito(esFavorito());
-        }
-    }
-
-    /** Recarga el fragment de datos tras registrar, marcar o borrar una toma. */
-    public void recargarDatos() {
-        Fragment actual = getSupportFragmentManager()
-                .findFragmentById(R.id.contenedorFragment);
-        if (actual instanceof DatosMedicamentoFragment) {
-            ((DatosMedicamentoFragment) actual).recargar();
+            ((DatosMedicamentoFragment) actual).actualizarBotonFavorito(
+                    medicamento != null && medicamento.favorito);
         }
     }
 
@@ -208,24 +193,6 @@ public class MedicamentoDetalleActivity extends BaseActivity
             }
             Toast.makeText(this, R.string.borrado_ok, Toast.LENGTH_SHORT).show();
             finish();
-        });
-    }
-
-    @Override
-    public void onFechaHora(int anio, int mes, int dia, int hora, int minuto) {
-        if (idMedicamento <= 0) {
-            return;
-        }
-        final long millis = FechaUtil.aMillis(anio, mes, dia, hora, minuto);
-        final long id = idMedicamento;
-        AppExecutors.io(() -> tomaReposity.insertarToma(id, millis), nuevoId -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            if (nuevoId != null && nuevoId > 0) {
-                Toast.makeText(this, R.string.toma_marcada, Toast.LENGTH_SHORT).show();
-            }
-            recargarDatos();
         });
     }
 

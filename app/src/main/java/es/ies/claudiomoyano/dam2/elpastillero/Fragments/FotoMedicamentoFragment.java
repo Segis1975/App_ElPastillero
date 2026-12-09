@@ -19,7 +19,7 @@ public class FotoMedicamentoFragment extends Fragment {
 
     private static final String ARG_ID = "arg_id_medicamento";
 
-    public static FotoMedicamentoFragment nuevaInstancia(long idMedicamento) {
+    public static FotoMedicamentoFragment newInstance(long idMedicamento) {
         FotoMedicamentoFragment fragment = new FotoMedicamentoFragment();
         Bundle argumentos = new Bundle();
         argumentos.putLong(ARG_ID, idMedicamento);

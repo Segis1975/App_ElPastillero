@@ -159,6 +159,12 @@
     <string name="toma_marcar">Marcar como tomada</string>
     <string name="toma_fecha">Fecha y hora</string>
     <string name="toma_sin_stock">No queda stock suficiente</string>
+    <string name="toma_error">No se pudo registrar la toma</string>
+    <string name="registro_toma_titulo">Registrar toma</string>
+    <string name="registro_toma_ayuda">Selecciona la fecha y hora de la toma</string>
+    <string name="registro_toma_guardar">Guardar toma</string>
+    <string name="registro_toma_contador">Tomas registradas: %1$d</string>
+    <string name="registro_toma_contador_cero">Tomas registradas: 0</string>
 
     <!-- Citas -->
     <string name="citas_titulo">Citas médicas</string>
