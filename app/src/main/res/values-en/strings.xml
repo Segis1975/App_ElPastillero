@@ -205,7 +205,7 @@
     <string name="ajustes_tamano_letra">Font size: %1$d %%</string>
     <string name="ajustes_ejemplo">This is how the app text will look</string>
     <string name="ajustes_notificaciones">Reminder alerts</string>
-    <string name="ajustes_notificaciones_info">Alerts are shown inside the app in this version</string>
+    <string name="ajustes_notificaciones_info">Get an alert 5 minutes before every scheduled dose</string>
     <string name="ajustes_tema">Theme</string>
     <string name="ajustes_tema_sistema">System</string>
     <string name="ajustes_tema_claro">Light</string>
@@ -219,6 +219,12 @@
     <string name="perfil_email_ocupado">That email is already in use</string>
     <string name="ajustes_notif_activadas">Reminders enabled</string>
     <string name="ajustes_notif_desactivadas">Reminders disabled</string>
+
+    <!-- Dose notifications -->
+    <string name="notif_canal_nombre">Dose reminders</string>
+    <string name="notif_canal_descripcion">Alerts that arrive 5 minutes before each dose</string>
+    <string name="notif_titulo_toma">Your dose is coming up</string>
+    <string name="notif_texto_toma">In 5 minutes: %1$s (%2$s)</string>
 
     <!-- Dialogs -->
     <string name="dialogo_fecha_hora">Date and time</string>

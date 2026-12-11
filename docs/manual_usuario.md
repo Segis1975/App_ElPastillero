@@ -121,7 +121,8 @@ En el menú lateral elige **Ajustes**.
 
 - **Tamaño de letra**: mueve la barra y suelta; la pantalla se redibuja con el nuevo
   tamaño. El cambio se aplica a toda la aplicación.
-- **Avisos de recordatorio**: activa o desactiva los avisos internos.
+- **Avisos de recordatorio**: activa o desactiva las notificaciones. Con los avisos
+  activos recibirás una notificación 5 minutos antes de cada toma pendiente.
 - **Tema**: sistema, claro u oscuro.
 - **Mi perfil**: cambia tu nombre y tu correo.
 - **Cerrar sesión**: vuelve a la pantalla de acceso.

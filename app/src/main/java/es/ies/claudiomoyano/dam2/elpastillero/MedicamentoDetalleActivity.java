@@ -12,8 +12,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
-import es.ies.claudiomoyano.dam2.elpastillero.Fragments.DatosMedicamentoFragment;
-import es.ies.claudiomoyano.dam2.elpastillero.Fragments.FotoMedicamentoFragment;
+import es.ies.claudiomoyano.dam2.elpastillero.fragments.DatosMedicamentoFragment;
+import es.ies.claudiomoyano.dam2.elpastillero.fragments.FotoMedicamentoFragment;
 import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
 import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.dialog.DialogConfirmar;

@@ -122,6 +122,7 @@ incluyen como anexo en los dos manuales en PDF. Se tomaron en un emulador Pixel 
 | Tres o más tipos de layout | ConstraintLayout, LinearLayout, TableLayout, DrawerLayout, ScrollView/NestedScrollView |
 | Rotación | `onSaveInstanceState` en formularios y borrados pendientes; escala de letra en `attachBaseContext` |
 | Componentes básicos y avanzados | `RadioButton`, `SwitchMaterial`, `ProgressBar`, `SeekBar`, `RatingBar`, `Spinner`, `CheckBox` |
+| Notificación 5 minutos antes de cada toma | `RecordatorioTomas` + `RecordatorioReceiver` (`AlarmManager`) y `ReinicioReceiver` |
 | Todos los textos en `strings.xml` | `values/strings.xml` + `values-en/strings.xml` |
 | Documentación y código comentado | Este README, carpeta `docs/` y Javadoc en las clases |
 
@@ -133,6 +134,9 @@ app/src/main/java/es/ies/claudiomoyano/dam2/elpastillero/
 ├── BaseActivity                            Aplica la escala de letra de Ajustes
 ├── Sesion                                  Sesión y preferencias (SharedPreferences)
 ├── AppExecutors                            Trabajo en segundo plano
+├── RecordatorioTomas                       Alarmas y notificaciones de las tomas
+├── RecordatorioReceiver                    Publica el aviso de una toma
+├── ReinicioReceiver                        Reprograma las alarmas tras reiniciar
 ├── Seguridad                               Hash SHA-256 de contraseñas
 ├── FechaUtil                               Formato y conversión de fechas
 ├── clases/                                 Modelos: Usuario, Medicamento, Toma, CitaMedica…
@@ -169,6 +173,8 @@ Todas las claves de `values/strings.xml` existen también en `values-en/strings.
 
 - Compilación verificada con Gradle: `gradlew assembleDebug` → `BUILD SUCCESSFUL`.
 - Las 12 pantallas están conectadas y cada ida tiene vuelta.
+- Cada toma pendiente programa una notificación 5 minutos antes de su hora; al
+  marcarla como tomada, borrarla o desactivar los avisos, la alarma se cancela.
 - La carga inicial se comprueba en una instalación limpia (2 usuarios, 6 medicamentos,
   8 horarios, 3 tomas, 1 alerta y 2 citas).
 - Los textos visibles salen de `strings.xml` y `values-en/strings.xml` tiene las mismas

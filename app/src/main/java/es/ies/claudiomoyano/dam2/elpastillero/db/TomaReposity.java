@@ -123,6 +123,17 @@ public class TomaReposity {
                 String.valueOf(idUsuario), ESTADO_PENDIENTE});
     }
 
+    /**
+     * Tomas pendientes de un usuario ordenadas de la más próxima a la más
+     * lejana. Es la consulta que usa el servicio de recordatorios.
+     */
+    public List<TomaDetalle> pendientes(long idUsuario) {
+        return consultar(CONSULTA_BASE +
+                        " WHERE m." + MED_ID_USUARIO + " = ? AND t." + ESTADO + " = ?" +
+                        " ORDER BY t." + FECHA + " ASC, t." + HORA_PREVISTA + " ASC",
+                new String[]{String.valueOf(idUsuario), ESTADO_PENDIENTE});
+    }
+
     /** Devuelve una toma por su id, o null si no existe. */
     public Toma porId(long idToma) {
         SQLiteDatabase db = baseDatos.getReadableDatabase();

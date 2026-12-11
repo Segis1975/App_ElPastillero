@@ -1,11 +1,15 @@
 package es.ies.claudiomoyano.dam2.elpastillero;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.widget.Toolbar;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -36,6 +40,9 @@ public class MainActivity extends BaseActivity {
         setContentView(R.layout.activity_main);
 
         idUsuario = resolverIdUsuario();
+
+        RecordatorioTomas.crearCanal(this);
+        pedirPermisoNotificaciones();
 
         DrawerLayout drawerLayout = findViewById(R.id.drawerLayout);
         NavigationView navigationView = findViewById(R.id.navView);
@@ -102,6 +109,33 @@ public class MainActivity extends BaseActivity {
     protected void onResume() {
         super.onResume();
         cargarResumen();
+        reprogramar();
+    }
+
+    /** Pide permiso de notificaciones en Android 13 y posteriores. */
+    private void pedirPermisoNotificaciones() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 100);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 100 && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            reprogramar();
+        }
+    }
+
+    /** Recalcula las alarmas de las tomas pendientes del usuario. */
+    private void reprogramar() {
+        final long usuario = idUsuario;
+        AppExecutors.io(() ->
+                RecordatorioTomas.reprogramar(getApplicationContext(), usuario));
     }
 
     private long resolverIdUsuario() {

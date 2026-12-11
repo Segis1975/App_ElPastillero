@@ -1,4 +1,4 @@
-package es.ies.claudiomoyano.dam2.elpastillero.Fragments;
+package es.ies.claudiomoyano.dam2.elpastillero.fragments;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;

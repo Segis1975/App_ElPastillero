@@ -51,6 +51,7 @@ public class TomaListActivity extends BaseActivity
         }
 
         idUsuario = resolverIdUsuario();
+        RecordatorioTomas.crearCanal(this);
         tomaReposity = new TomaReposity(this);
         medicamentoReposity = new MedicamentoReposity(this);
         txtVacio = findViewById(R.id.txtVacio);
@@ -58,7 +59,6 @@ public class TomaListActivity extends BaseActivity
         if (savedInstanceState != null) {
             medicamentoElegidoId = savedInstanceState.getLong(ESTADO_MEDICAMENTO, -1);
         }
-
         RecyclerView recyclerView = findViewById(R.id.rvTomas);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new TomaAdapter(this, true, this::marcarToma);
@@ -71,6 +71,14 @@ public class TomaListActivity extends BaseActivity
     protected void onResume() {
         super.onResume();
         cargar();
+        reprogramar();
+    }
+
+    /** Recalcula las alarmas de las tomas pendientes tras cualquier cambio. */
+    private void reprogramar() {
+        final long usuario = idUsuario;
+        AppExecutors.io(() ->
+                RecordatorioTomas.reprogramar(getApplicationContext(), usuario));
     }
 
     private long resolverIdUsuario() {
@@ -105,7 +113,10 @@ public class TomaListActivity extends BaseActivity
         final long idToma = detalle.toma.id;
         AppExecutors.<Boolean>io(
                 () -> tomaReposity.marcarTomada(idToma, tomada),
-                resultado -> cargar());
+                resultado -> {
+                    cargar();
+                    reprogramar();
+                });
     }
 
     private void elegirMedicamento() {
@@ -155,6 +166,7 @@ public class TomaListActivity extends BaseActivity
                         Toast.makeText(this, R.string.toma_marcada, Toast.LENGTH_SHORT).show();
                     }
                     cargar();
+                    reprogramar();
                 });
     }
 
@@ -195,9 +207,13 @@ public class TomaListActivity extends BaseActivity
         }
         if (itemId == R.id.ctx_eliminar_toma) {
             final long idToma = detalle.toma.id;
+            RecordatorioTomas.cancelar(this, idToma);
             AppExecutors.<Integer>io(
                     () -> tomaReposity.borrar(idToma),
-                    resultado -> cargar());
+                    resultado -> {
+                        cargar();
+                        reprogramar();
+                    });
             return true;
         }
         return super.onContextItemSelected(item);
@@ -208,4 +224,5 @@ public class TomaListActivity extends BaseActivity
         super.onSaveInstanceState(outState);
         outState.putLong(ESTADO_MEDICAMENTO, medicamentoElegidoId);
     }
+
 }

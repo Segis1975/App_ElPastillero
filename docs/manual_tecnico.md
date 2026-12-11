@@ -122,7 +122,7 @@ encuentra datos.
 | `idUsuario`, `nombre`, `email` | Identidad del usuario activo |
 | `recordar` | Entrada automática |
 | `escalaLetra` | Factor de tamaño de letra (0,8 – 1,4) |
-| `notificaciones` | Avisos internos |
+| `notificaciones` | Avisos de las tomas (activados por defecto) |
 | `tema` | 0 sistema, 1 claro, 2 oscuro |
 
 `Sesion.activa()` comprueba si hay sesión iniciada. `Sesion.cerrar()` borra la identidad
@@ -262,8 +262,11 @@ Todos los `Cursor` se cierran con `try-with-resources`.
 - **Nueva pantalla**: crear la actividad, heredar de `BaseActivity`, registrarla en
   `AndroidManifest.xml` y añadir su entrada en `menu_drawer.xml` si procede.
 - **Nuevo idioma**: duplicar `values/strings.xml` en `values-xx/strings.xml`.
-- **Avisos reales**: sustituir el switch de Ajustes por `AlarmManager` +
-  `NotificationManager` (requiere permisos de notificaciones en Android 13+).
+- **Recordatorios de tomas**: `RecordatorioTomas` programa una alarma con
+  `AlarmManager` 5 minutos antes de cada toma pendiente; `RecordatorioReceiver`
+  comprueba que siga pendiente y publica la notificación, y `ReinicioReceiver`
+  vuelve a programarlas tras reiniciar el dispositivo o actualizar la app
+  (requiere `POST_NOTIFICATIONS` en Android 13+ y `SCHEDULE_EXACT_ALARM`).
 
 ## 15. Comprobaciones realizadas
 

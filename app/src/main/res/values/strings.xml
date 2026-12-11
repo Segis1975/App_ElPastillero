@@ -205,7 +205,7 @@
     <string name="ajustes_tamano_letra">Tamaño de letra: %1$d %%</string>
     <string name="ajustes_ejemplo">Así se verá el texto de la aplicación</string>
     <string name="ajustes_notificaciones">Avisos de recordatorio</string>
-    <string name="ajustes_notificaciones_info">Los avisos se muestran dentro de la aplicación en esta versión</string>
+    <string name="ajustes_notificaciones_info">Recibe un aviso 5 minutos antes de cada toma programada</string>
     <string name="ajustes_tema">Tema</string>
     <string name="ajustes_tema_sistema">Sistema</string>
     <string name="ajustes_tema_claro">Claro</string>
@@ -219,6 +219,12 @@
     <string name="perfil_email_ocupado">Ese correo ya está en uso</string>
     <string name="ajustes_notif_activadas">Recordatorios activados</string>
     <string name="ajustes_notif_desactivadas">Recordatorios desactivados</string>
+
+    <!-- Notificaciones de tomas -->
+    <string name="notif_canal_nombre">Recordatorios de tomas</string>
+    <string name="notif_canal_descripcion">Avisos que llegan 5 minutos antes de cada toma</string>
+    <string name="notif_titulo_toma">Tu toma está cerca</string>
+    <string name="notif_texto_toma">En 5 minutos: %1$s (%2$s)</string>
 
     <!-- Diálogos -->
     <string name="dialogo_fecha_hora">Fecha y hora</string>

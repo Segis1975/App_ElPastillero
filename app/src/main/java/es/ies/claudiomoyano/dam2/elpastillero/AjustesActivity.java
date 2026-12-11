@@ -66,6 +66,7 @@ public class AjustesActivity extends BaseActivity
 
         findViewById(R.id.btnPerfil).setOnClickListener(v -> dialogoPerfil());
         findViewById(R.id.btnCerrarSesion).setOnClickListener(v -> {
+            RecordatorioTomas.cancelarTodos(this);
             Sesion.cerrar(this);
             irLogin();
         });
@@ -113,6 +114,13 @@ public class AjustesActivity extends BaseActivity
         swNotificaciones.setChecked(Sesion.notificaciones(this));
         swNotificaciones.setOnCheckedChangeListener((buttonView, checked) -> {
             Sesion.setNotificaciones(this, checked);
+            if (checked) {
+                final long usuario = Sesion.id(this);
+                AppExecutors.io(() ->
+                        RecordatorioTomas.reprogramar(getApplicationContext(), usuario));
+            } else {
+                RecordatorioTomas.cancelarTodos(this);
+            }
             Toast.makeText(this,
                     checked ? R.string.ajustes_notif_activadas : R.string.ajustes_notif_desactivadas,
                     Toast.LENGTH_SHORT).show();
@@ -217,6 +225,7 @@ public class AjustesActivity extends BaseActivity
                 return;
             }
             Toast.makeText(this, R.string.ajustes_cuenta_borrada, Toast.LENGTH_SHORT).show();
+            RecordatorioTomas.cancelarTodos(this);
             Sesion.cerrar(this);
             irLogin();
         });

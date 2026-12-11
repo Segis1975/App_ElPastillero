@@ -1,4 +1,4 @@
-package es.ies.claudiomoyano.dam2.elpastillero.Fragments;
+package es.ies.claudiomoyano.dam2.elpastillero.fragments;
 
 import android.content.Context;
 import android.content.Intent;
