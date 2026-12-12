@@ -286,4 +286,8 @@
     </string-array>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="canal_recordatorios_nombre">canal de recordatorios\n</string>
+    <string name="canal_recordatorios_descripcion">Canal de recordatorios descripción\n</string>
+    <string name="lanzar_una_notificaci_n">Lanzar una notificación</string>
+    <string name="poner_notificaci_n">Poner notificación</string>
 </resources>

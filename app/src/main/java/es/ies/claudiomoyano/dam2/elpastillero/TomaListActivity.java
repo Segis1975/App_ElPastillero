@@ -13,10 +13,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.List;
-
 import es.ies.claudiomoyano.dam2.elpastillero.adapter.TomaAdapter;
-import es.ies.claudiomoyano.dam2.elpastillero.clases.Medicamento;
 import es.ies.claudiomoyano.dam2.elpastillero.clases.TomaDetalle;
 import es.ies.claudiomoyano.dam2.elpastillero.db.MedicamentoReposity;
 import es.ies.claudiomoyano.dam2.elpastillero.db.TomaReposity;
@@ -94,7 +91,7 @@ public class TomaListActivity extends BaseActivity
 
     private void cargar() {
         final long usuario = idUsuario;
-        AppExecutors.<List<TomaDetalle>>io(
+        AppExecutors.io(
                 () -> usuario > 0 ? tomaReposity.todos(usuario) : tomaReposity.todos(),
                 lista -> {
                     if (isFinishing() || isDestroyed()) {
@@ -111,7 +108,7 @@ public class TomaListActivity extends BaseActivity
             return;
         }
         final long idToma = detalle.toma.id;
-        AppExecutors.<Boolean>io(
+        AppExecutors.io(
                 () -> tomaReposity.marcarTomada(idToma, tomada),
                 resultado -> {
                     cargar();
@@ -121,7 +118,7 @@ public class TomaListActivity extends BaseActivity
 
     private void elegirMedicamento() {
         final long usuario = idUsuario;
-        AppExecutors.<List<Medicamento>>io(
+        AppExecutors.io(
                 () -> usuario > 0 ? medicamentoReposity.todos(usuario) : medicamentoReposity.todos(),
                 lista -> {
                     if (isFinishing() || isDestroyed()) {
@@ -156,7 +153,7 @@ public class TomaListActivity extends BaseActivity
         final long idMedicamento = medicamentoElegidoId;
         medicamentoElegidoId = -1;
 
-        AppExecutors.<Long>io(
+        AppExecutors.io(
                 () -> tomaReposity.insertarToma(idMedicamento, millis),
                 nuevoId -> {
                     if (isFinishing() || isDestroyed()) {
@@ -208,7 +205,7 @@ public class TomaListActivity extends BaseActivity
         if (itemId == R.id.ctx_eliminar_toma) {
             final long idToma = detalle.toma.id;
             RecordatorioTomas.cancelar(this, idToma);
-            AppExecutors.<Integer>io(
+            AppExecutors.io(
                     () -> tomaReposity.borrar(idToma),
                     resultado -> {
                         cargar();
@@ -223,6 +220,7 @@ public class TomaListActivity extends BaseActivity
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putLong(ESTADO_MEDICAMENTO, medicamentoElegidoId);
+
     }
 
 }

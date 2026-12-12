@@ -1,5 +1,6 @@
 package es.ies.claudiomoyano.dam2.elpastillero;
 
+import android.Manifest;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.MenuItem;
@@ -9,7 +10,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.RadioButton;
-import android.widget.RadioGroup;
+
 import android.widget.RatingBar;
 import android.widget.SeekBar;
 import android.widget.Spinner;
@@ -17,6 +18,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresPermission;
 
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
@@ -63,6 +65,7 @@ public class MedicamentoEdicionActivity extends BaseActivity
     private SwitchMaterial swFavorito;
     private RatingBar ratingValoracion;
 
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -117,7 +120,6 @@ public class MedicamentoEdicionActivity extends BaseActivity
         txtTituloForm = findViewById(R.id.txtTituloForm);
         spTipo = findViewById(R.id.spTipo);
         spPresentacion = findViewById(R.id.spPresentacion);
-        RadioGroup rgEstado = findViewById(R.id.rgEstado);
         rbActivo = findViewById(R.id.rbActivo);
         rbPausado = findViewById(R.id.rbPausado);
         rbFinalizado = findViewById(R.id.rbFinalizado);
@@ -125,7 +127,6 @@ public class MedicamentoEdicionActivity extends BaseActivity
         swFavorito = findViewById(R.id.swFavorito);
         ratingValoracion = findViewById(R.id.ratingValoracion);
     }
-
     private void configurarSpinners() {
         ArrayAdapter<CharSequence> adapterTipo = ArrayAdapter.createFromResource(
                 this, R.array.tipos, android.R.layout.simple_spinner_item);
@@ -303,6 +304,7 @@ public class MedicamentoEdicionActivity extends BaseActivity
         return "pastilla";
     }
 
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     private void guardar() {
         String nombre = etNombre.getText().toString().trim();
         if (TextUtils.isEmpty(nombre)) {
@@ -355,24 +357,38 @@ public class MedicamentoEdicionActivity extends BaseActivity
         if (esNuevo) {
             m.setCreado(System.currentTimeMillis());
         }
-
         AppExecutors.io(() -> {
             if (esNuevo) {
-                return medicamentoReposity.insertar(idUsuario, m);
+                // insertar() devuelve el id generado (o -1 si falla); lo guardamos en el objeto.
+                m.id = medicamentoReposity.insertar(idUsuario, m);
+                return m.id;
             }
+            // actualizar() devuelve las filas modificadas (0 si falla).
             return (long) medicamentoReposity.actualizar(m);
         }, filas -> {
+            // AppExecutors ya ejecuta esto en el hilo principal (MAIN.post).
             if (isFinishing() || isDestroyed()) {
                 return;
             }
+
             if (filas == null || filas <= 0) {
                 Toast.makeText(this, R.string.form_error, Toast.LENGTH_SHORT).show();
                 return;
             }
+
+            // Avisos solo si el guardado ha ido bien.
+            if (esNuevo) {
+                Notificaciones.crearCanal(this);
+                Notificaciones.medicamentoSinFoto(this, m.id, m.getNombre());
+                if (m.getFavorito()) {
+                    Notificaciones.medicamentoFavorito(this, m);
+                }
+            }
+
             Toast.makeText(this, esNuevo ? R.string.form_guardado : R.string.form_actualizado,
                     Toast.LENGTH_SHORT).show();
             setResult(RESULT_OK);
-            finish();
+            finish();   // vuelve al activity anterior
         });
     }
 

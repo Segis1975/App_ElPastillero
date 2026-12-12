@@ -29,41 +29,52 @@
             android:theme="@style/Theme.ElPastillero.SinActionBar" />
         <activity
             android:name=".MedicamentoListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".MedicamentoDetalleActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".MedicamentoListActivity"/>
         <activity
             android:name=".RegistroTomaActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".TomaListActivity"/>
         <activity
             android:name=".MedicamentoEdicionActivity"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".TomaListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".CitaListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".CitaEdicionActivity"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".CitaListActivity"/>
         <activity
             android:name=".AjustesActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".AcercaDeActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".UsuarioDatos"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".MainActivity"/>
         <activity
             android:name=".ContactoDatos"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".MainActivity"/>
 
         <!-- Alarma que publica el aviso de cada toma. -->
         <receiver
@@ -82,5 +93,4 @@
             </intent-filter>
         </receiver>
     </application>
-
 </manifest>

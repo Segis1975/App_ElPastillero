@@ -63,7 +63,6 @@ public class MedicamentoListActivity extends BaseActivity
             idUsuario = Sesion.id(this);
         }
         soloFavoritos = getIntent().getBooleanExtra(EXTRA_FAVORITOS, false);
-
         if (savedInstanceState != null) {
             pendienteBorrarId = savedInstanceState.getLong(ESTADO_PENDIENTE, -1);
             // Búsqueda y ordenación se conservan al girar la pantalla.

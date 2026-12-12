@@ -170,6 +170,7 @@ public class MedicamentoReposity {
 
     /** Mantiene el nombre anterior para no romper el código que ya lo usaba. */
     public long insertarMedicamento(long idUsuario, Medicamento medicamento) {
+
         return insertar(idUsuario, medicamento);
     }
 

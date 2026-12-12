@@ -265,6 +265,9 @@
     <string name="usuario">User</string>
     <string name="contacto">Contact</string>
     <string name="cont_guardar_cambios">Save changes</string>
+    <string name="canal_recordatorios_nombre">canal de recordatorios\n</string>
+    <string name="canal_recordatorios_descripcion">Canal de recordatorios descripción\n</string>
+    <string name="lanzar_una_notificaci_n">Lanzar una notificación</string>
     <string-array name="categorias_medicamentos">
         <item>Choose a category</item>
         <item>Analgesics</item>

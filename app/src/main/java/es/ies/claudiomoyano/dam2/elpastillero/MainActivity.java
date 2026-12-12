@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
@@ -32,7 +33,6 @@ public class MainActivity extends BaseActivity {
     private long idUsuario = -1;
     private MedicamentoReposity medicamentoReposity;
     private TomaReposity tomaReposity;
-    private UsuarioReposity usuarioReposity;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,7 +40,6 @@ public class MainActivity extends BaseActivity {
         setContentView(R.layout.activity_main);
 
         idUsuario = resolverIdUsuario();
-
         RecordatorioTomas.crearCanal(this);
         pedirPermisoNotificaciones();
 
@@ -51,8 +50,8 @@ public class MainActivity extends BaseActivity {
         Button medicamentos = findViewById(R.id.btnIrMedicamentos);
         Button tomas = findViewById(R.id.btnIrTomas);
         Button citas = findViewById(R.id.btnIrCitas);
-
-        usuarioReposity = new UsuarioReposity(this);
+       Notificaciones.crearCanal(this);
+        UsuarioReposity usuarioReposity = new UsuarioReposity(this);
         medicamentoReposity = new MedicamentoReposity(this);
         tomaReposity = new TomaReposity(this);
 
@@ -112,7 +111,9 @@ public class MainActivity extends BaseActivity {
         reprogramar();
     }
 
-    /** Pide permiso de notificaciones en Android 13 y posteriores. */
+    /**
+     * Pide permiso de notificaciones en Android 13 y posteriores.
+     */
     private void pedirPermisoNotificaciones() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -131,7 +132,9 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    /** Recalcula las alarmas de las tomas pendientes del usuario. */
+    /**
+     * Recalcula las alarmas de las tomas pendientes del usuario.
+     */
     private void reprogramar() {
         final long usuario = idUsuario;
         AppExecutors.io(() ->
@@ -151,7 +154,7 @@ public class MainActivity extends BaseActivity {
 
     private void cargarResumen() {
         final long usuario = idUsuario;
-        AppExecutors.<Resumen>io(() -> {
+        AppExecutors.io(() -> {
             Resumen resumen = new Resumen();
             if (usuario > 0) {
                 List<Medicamento> lista = medicamentoReposity.todos(usuario);
