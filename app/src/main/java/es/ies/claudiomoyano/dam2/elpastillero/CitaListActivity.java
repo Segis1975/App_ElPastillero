@@ -55,7 +55,6 @@ public class CitaListActivity extends BaseActivity
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new CitaAdapter(this, this::abrirEdicion);
         recyclerView.setAdapter(adapter);
-
         findViewById(R.id.fabAnadirCita).setOnClickListener(v -> abrirEdicion(null));
     }
 

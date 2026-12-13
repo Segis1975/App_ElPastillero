@@ -17,12 +17,6 @@ public class Toma {
     public Toma() {
     }
 
-    public Toma(long idHorario, String fecha, String horaPrevista, String estado) {
-        this.idHorario = idHorario;
-        this.fecha = fecha;
-        this.horaPrevista = horaPrevista;
-        this.estado = estado;
-    }
 
     public boolean isTomada() {
         return "TOMADA".equalsIgnoreCase(estado);

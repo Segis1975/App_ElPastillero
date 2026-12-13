@@ -1,7 +1,7 @@
 package es.ies.claudiomoyano.dam2.elpastillero.clases;
 
 public class Categoria {
-    private String nombre, desctipcion;
+  /*  private String nombre, desctipcion;
 
     public Categoria(String nombre) {
         this.nombre = nombre;
@@ -26,5 +26,5 @@ public class Categoria {
 
     public void setDesctipcion(String desctipcion) {
         this.desctipcion = desctipcion;
-    }
+    }*/
 }

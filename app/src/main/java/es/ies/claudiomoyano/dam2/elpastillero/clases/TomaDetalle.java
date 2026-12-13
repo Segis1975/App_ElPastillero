@@ -13,9 +13,6 @@ public class TomaDetalle {
     public long fechaHora;
     public boolean tomada;
 
-    public TomaDetalle() {
-    }
-
     public TomaDetalle(Toma toma, long idMedicamento, String nombreMedicamento,
                        int cantidad, long fechaHora) {
         this.toma = toma;

@@ -9,6 +9,7 @@ import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -76,8 +77,8 @@ public class CitaAdapter extends RecyclerView.Adapter<CitaAdapter.ViewHolder>
         String fecha = millis > 0 ? FechaUtil.fecha(millis) : texto(cita.getFecha());
         String hora = TextUtils.isEmpty(cita.getHora()) ? "" : cita.getHora();
         holder.fechaHora.setText(contexto.getString(R.string.cita_fecha_hora, fecha, hora));
-
         holder.itemView.setOnClickListener(v -> click.onCita(cita));
+
         holder.itemView.setOnLongClickListener(v -> {
             seleccionada = cita;
             v.showContextMenu();

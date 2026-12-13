@@ -191,7 +191,7 @@ public class AjustesActivity extends BaseActivity
                     }
 
                     long idUsuario = Sesion.id(this);
-                    AppExecutors.<Integer>io(() -> {
+                    AppExecutors.io(() -> {
                         if (usuarioReposity.emailEnUso(email, idUsuario)) {
                             return 0;
                         }
@@ -220,7 +220,7 @@ public class AjustesActivity extends BaseActivity
         }
         pendienteBorrarCuenta = false;
         long idUsuario = Sesion.id(this);
-        AppExecutors.<Integer>io(() -> usuarioReposity.borrarUsuario(idUsuario), filas -> {
+        AppExecutors.io(() -> usuarioReposity.borrarUsuario(idUsuario), filas -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }

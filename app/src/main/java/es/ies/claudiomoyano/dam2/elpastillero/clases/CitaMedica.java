@@ -20,26 +20,6 @@ public class CitaMedica {
     public CitaMedica() {
     }
 
-    public CitaMedica(String fecha, String hora, String lugar, String especialista) {
-        this.fecha = fecha;
-        this.hora = hora;
-        this.lugar = lugar;
-        this.especialista = especialista;
-    }
-
-    public CitaMedica(String fecha, String hora, String lugar, String especialista,
-                      String nombremedico, String motivo, String observaciones,
-                      String estado) {
-        this.fecha = fecha;
-        this.hora = hora;
-        this.lugar = lugar;
-        this.especialista = especialista;
-        this.nombremedico = nombremedico;
-        this.motivo = motivo;
-        this.observaciones = observaciones;
-        this.estado = estado;
-    }
-
     public String getFecha() {
         return fecha;
     }

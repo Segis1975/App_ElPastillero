@@ -37,7 +37,6 @@ public class CitaEdicionActivity extends BaseActivity
     private EditText etLugar;
     private EditText etNotas;
     private TextView txtFechaHoraCita;
-    private TextView txtTituloCita;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,7 +56,7 @@ public class CitaEdicionActivity extends BaseActivity
         etLugar = findViewById(R.id.etLugar);
         etNotas = findViewById(R.id.etNotasCita);
         txtFechaHoraCita = findViewById(R.id.txtFechaHoraCita);
-        txtTituloCita = findViewById(R.id.txtTituloCita);
+        TextView txtTituloCita = findViewById(R.id.txtTituloCita);
 
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
                 this, R.array.especialidades, android.R.layout.simple_spinner_item);
@@ -98,7 +97,7 @@ public class CitaEdicionActivity extends BaseActivity
 
     private void cargar(boolean aplicar) {
         final long idCita = id;
-        AppExecutors.<CitaMedica>io(() -> repositorio.porId(idCita), encontrada -> {
+        AppExecutors.io(() -> repositorio.porId(idCita), encontrada -> {
             if (encontrada == null || isFinishing() || isDestroyed()) {
                 return;
             }
@@ -167,7 +166,7 @@ public class CitaEdicionActivity extends BaseActivity
         }
 
         final long usuario = idUsuario;
-        AppExecutors.<Long>io(() -> {
+        AppExecutors.io(() -> {
             if (esNueva) {
                 return repositorio.insertar(usuario, c);
             }

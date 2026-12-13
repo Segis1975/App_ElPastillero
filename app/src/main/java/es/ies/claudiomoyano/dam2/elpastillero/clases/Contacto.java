@@ -9,12 +9,6 @@ public class Contacto {
 
     public Contacto(){}
 
-    public Contacto(String nombre, String telefono, String email, int recibeAlertas) {
-        this.nombre = nombre;
-        this.telefono = telefono;
-        this.email = email;
-        this.recibeAlertas = recibeAlertas;
-    }
 
     public String getNombre() {
         return nombre;

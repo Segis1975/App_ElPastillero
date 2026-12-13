@@ -14,18 +14,6 @@ public class Horario {
     public Horario() {
     }
 
-    public Horario(String fecha, String hora) {
-        this.fecha = fecha;
-        this.hora = hora;
-    }
-
-    public Horario(String activo, String diasSemana, String hora, String fecha) {
-        this.activo = activo;
-        this.diasSemana = diasSemana;
-        this.hora = hora;
-        this.fecha = fecha;
-    }
-
     public String getFecha() {
         return fecha;
     }
