@@ -5,7 +5,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -30,52 +31,55 @@
         <activity
             android:name=".MedicamentoListActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity" />
         <activity
             android:name=".MedicamentoDetalleActivity"
             android:exported="false"
-            android:parentActivityName=".MedicamentoListActivity"/>
+            android:parentActivityName=".MedicamentoListActivity" />
         <activity
             android:name=".RegistroTomaActivity"
             android:exported="false"
-            android:parentActivityName=".TomaListActivity"/>
+            android:parentActivityName=".TomaListActivity" />
         <activity
             android:name=".MedicamentoEdicionActivity"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".TomaListActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity" />
         <activity
             android:name=".CitaListActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity" />
         <activity
             android:name=".CitaEdicionActivity"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:parentActivityName=".CitaListActivity"/>
+            android:parentActivityName=".CitaListActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".AjustesActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity" />
         <activity
             android:name=".AcercaDeActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity" />
         <activity
             android:name=".UsuarioDatos"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:parentActivityName=".MainActivity"/>
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ContactoDatos"
             android:exported="false"
-            android:windowSoftInputMode="adjustResize"
-            android:parentActivityName=".MainActivity"/>
-
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ClimaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <!-- Alarma que publica el aviso de cada toma. -->
         <receiver
             android:name=".RecordatorioReceiver"
@@ -93,4 +97,5 @@
             </intent-filter>
         </receiver>
     </application>
+
 </manifest>

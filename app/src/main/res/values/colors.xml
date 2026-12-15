@@ -13,4 +13,12 @@
     <color name="rojo">#C62828</color>
     <color name="blanco">#FFFFFF</color>
     <color name="negro">#000000</color>
+    <color name="clima_azul_primario">#1565C0</color>
+    <color name="clima_azul_oscuro">#0D3C75</color>
+    <color name="clima_fondo">#F2F6FB</color>
+    <color name="clima_tarjeta">#FFFFFF</color>
+    <color name="clima_texto">#102A43</color>
+    <color name="clima_texto_secundario">#52606D</color>
+    <color name="clima_separador">#E1E8F0</color>
+    <color name="clima_rojo">#C62828</color>
 </resources>

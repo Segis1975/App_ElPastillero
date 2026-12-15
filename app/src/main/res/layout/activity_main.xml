@@ -194,6 +194,12 @@
                         android:layout_marginTop="@dimen/margen_pequeno"
                         android:text="@string/main_ir_citas" />
 
+                    <Button
+                        android:id="@+id/btnTemperatura"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ver_temperatura_exterior" />
+
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>

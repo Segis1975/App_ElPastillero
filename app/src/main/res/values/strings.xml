@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Aplicación -->
-    <string name="app_name">El Pastillero</string>
+    <string name="app_name">El pastillero</string>
     <string name="app_slogan">Tu medicación, siempre a mano</string>
 
     <!-- Login -->
@@ -286,8 +286,23 @@
     </string-array>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
-    <string name="canal_recordatorios_nombre">canal de recordatorios\n</string>
+    <string name="canal_recordatorios_nombre">"canal de recordatorios "</string>
     <string name="canal_recordatorios_descripcion">Canal de recordatorios descripción\n</string>
     <string name="lanzar_una_notificaci_n">Lanzar una notificación</string>
     <string name="poner_notificaci_n">Poner notificación</string>
+    <string name="ver_temperatura_exterior">Ver temperatura exterior</string>
+    <string name="clima_consultando"> Consultando el tiempo</string>
+    <string name="clima_consultar">Consultar el clima</string>
+    <string name="clima_sin_dato">Localidad sin datos</string>
+    <string name="clima_hora">clima_hora\n</string>
+    <string name="clima_error_conexion">error de conexión</string>
+    <string name="zamora">Zamora</string>
+    <string name="clima_etiqueta_viento">Viento</string>
+    <string name="clima_titulo">El tiempo\n</string>
+    <string name="clima_pista_localidad">Ciudad</string>
+    <string name="clima_etiqueta_sensacion">Sebsación térnmica</string>
+    <string name="clima_etiqueta_humedad">Humedad</string>
+    <string name="clima_etiqueta_lluvia">Lluvia</string>
+    <string name="clima_fuente">Fuente</string>
+    <string name="clima_error_no_encontrada" formatted="false">Localidad no encontrada</string>
 </resources>

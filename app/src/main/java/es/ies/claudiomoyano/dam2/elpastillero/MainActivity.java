@@ -50,7 +50,8 @@ public class MainActivity extends BaseActivity {
         Button medicamentos = findViewById(R.id.btnIrMedicamentos);
         Button tomas = findViewById(R.id.btnIrTomas);
         Button citas = findViewById(R.id.btnIrCitas);
-       Notificaciones.crearCanal(this);
+        Button temperatura = findViewById(R.id.btnTemperatura);
+        Notificaciones.crearCanal(this);
         UsuarioReposity usuarioReposity = new UsuarioReposity(this);
         medicamentoReposity = new MedicamentoReposity(this);
         tomaReposity = new TomaReposity(this);
@@ -75,6 +76,7 @@ public class MainActivity extends BaseActivity {
         medicamentos.setOnClickListener(v -> abrirMedicamentos());
         tomas.setOnClickListener(v -> abrirTomas());
         citas.setOnClickListener(v -> abrirCitas());
+        temperatura.setOnClickListener(v ->abrirTiempo());
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
@@ -223,6 +225,11 @@ public class MainActivity extends BaseActivity {
         startActivity(intent);
     }
 
+    public void abrirTiempo(){
+        Intent intent = new Intent(this, ClimaActivity.class);
+        intent.putExtra("id", idUsuario);
+        startActivity(intent);
+    }
     private static class Resumen {
         int medicamentos;
         int stockBajo;

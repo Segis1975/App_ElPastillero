@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Application -->
-    <string name="app_name">El Pastillero</string>
+    <string name="app_name">The pill organizer</string>
     <string name="app_slogan">Your medication, always at hand</string>
 
     <!-- Login -->
@@ -146,7 +146,7 @@
     <string name="tomas_vacio">No doses registered</string>
     <string name="toma_pendiente">Pending</string>
     <string name="toma_tomada">Taken</string>
-    <!-- Plural: avoids "1 units" for single-unit doses. -->
+    <!-- Plural: avoids "1 unit" for single-unit doses. -->
     <plurals name="toma_cantidad">
         <item quantity="one">%1$d unit</item>
         <item quantity="other">%1$d units</item>
@@ -265,9 +265,10 @@
     <string name="usuario">User</string>
     <string name="contacto">Contact</string>
     <string name="cont_guardar_cambios">Save changes</string>
-    <string name="canal_recordatorios_nombre">canal de recordatorios\n</string>
-    <string name="canal_recordatorios_descripcion">Canal de recordatorios descripción\n</string>
-    <string name="lanzar_una_notificaci_n">Lanzar una notificación</string>
+    <string name="canal_recordatorios_nombre">Reminders channel</string>
+    <string name="canal_recordatorios_descripcion">Reminders channel description</string>
+    <string name="lanzar_una_notificaci_n">Send a notification</string>
+    <string name="ver_temperatura_exterior">View outside temperature</string>
     <string-array name="categorias_medicamentos">
         <item>Choose a category</item>
         <item>Analgesics</item>
@@ -286,5 +287,20 @@
         <item>Antivirals</item>
         <item>Others</item>
     </string-array>
-
-   </resources>
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="poner_notificaci_n">place a notification</string>
+    <string name="clima_titulo">Weather</string>
+    <string name="clima_pista_localidad">City</string>
+    <string name="clima_consultar">Check the weather</string>
+    <string name="clima_consultando">Checking the weather…</string>
+    <string name="clima_sin_dato">No data</string>
+    <string name="clima_hora">Local time: %1$s</string>
+    <string name="clima_error_conexion">Could not connect to the weather service. Check your Internet connection.</string>
+    <string name="clima_etiqueta_sensacion">Feels like</string>
+    <string name="clima_etiqueta_humedad">Humidity</string>
+    <string name="clima_etiqueta_viento">Wind</string>
+    <string name="clima_etiqueta_lluvia">Rain</string>
+    <string name="clima_fuente">Data from Open-Meteo</string>
+    <string name="zamora">Zamora</string>
+    <string name="clima_error_no_encontrada" formatted="false">Location not found</string>
+</resources>
