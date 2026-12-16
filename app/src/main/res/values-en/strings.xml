@@ -302,5 +302,9 @@
     <string name="clima_etiqueta_lluvia">Rain</string>
     <string name="clima_fuente">Data from Open-Meteo</string>
     <string name="zamora">Zamora</string>
-    <string name="clima_error_no_encontrada" formatted="false">Location not found</string>
+    <string name="clima_error_no_encontrada">Location “%1$s” not found</string>
+    <string name="bateria_baja_titulo">Low battery</string>
+    <string name="bateria_baja_aviso">Low battery (%1$d%%). Please connect the charger.</string>
+    <string name="bateria_canal_nombre">Battery alerts</string>
+    <string name="bateria_canal_descripcion">Alert when the battery drops below 15%</string>
 </resources>

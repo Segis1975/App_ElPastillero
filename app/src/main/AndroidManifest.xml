@@ -80,6 +80,16 @@
             android:name=".ClimaActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Avisa cuando la batería baja del 15 %. -->
+        <receiver
+            android:name=".BateriaReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BATTERY_LOW" />
+                <action android:name="android.intent.action.BATTERY_OKAY" />
+            </intent-filter>
+        </receiver>
+
         <!-- Alarma que publica el aviso de cada toma. -->
         <receiver
             android:name=".RecordatorioReceiver"

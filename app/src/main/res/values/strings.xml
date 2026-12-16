@@ -294,7 +294,7 @@
     <string name="clima_consultando"> Consultando el tiempo</string>
     <string name="clima_consultar">Consultar el clima</string>
     <string name="clima_sin_dato">Localidad sin datos</string>
-    <string name="clima_hora">clima_hora\n</string>
+    <string name="clima_hora">Hora local: %1$s</string>
     <string name="clima_error_conexion">error de conexión</string>
     <string name="zamora">Zamora</string>
     <string name="clima_etiqueta_viento">Viento</string>
@@ -304,5 +304,9 @@
     <string name="clima_etiqueta_humedad">Humedad</string>
     <string name="clima_etiqueta_lluvia">Lluvia</string>
     <string name="clima_fuente">Fuente</string>
-    <string name="clima_error_no_encontrada" formatted="false">Localidad no encontrada</string>
+    <string name="clima_error_no_encontrada">No se ha encontrado la localidad «%1$s»</string>
+    <string name="bateria_baja_titulo">Batería baja</string>
+    <string name="bateria_baja_aviso">Batería baja (%1$d%%). Conecta el cargador.</string>
+    <string name="bateria_canal_nombre">Avisos de batería</string>
+    <string name="bateria_canal_descripcion">Aviso cuando la batería baja del 15 %</string>
 </resources>
