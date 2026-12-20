@@ -200,6 +200,13 @@
                         android:layout_height="wrap_content"
                         android:text="@string/ver_temperatura_exterior" />
 
+                    <Button
+                        android:id="@+id/btnAlertaSms"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margen_pequeno"
+                        android:text="@string/main_alerta_sms" />
+
                 </LinearLayout>
             </ScrollView>
         </FrameLayout>

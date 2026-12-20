@@ -67,6 +67,7 @@
     <string name="main_ir_tomas">Ver tomas</string>
     <string name="main_ir_citas">Ver citas</string>
     <string name="main_sin_datos">Todavía no hay datos</string>
+    <string name="main_alerta_sms">Configurar alerta por SMS</string>
 
     <!-- Medicamentos -->
     <string name="med_titulo">Medicamentos</string>
@@ -308,5 +309,20 @@
     <string name="bateria_baja_titulo">Batería baja</string>
     <string name="bateria_baja_aviso">Batería baja (%1$d%%). Conecta el cargador.</string>
     <string name="bateria_canal_nombre">Avisos de batería</string>
-    <string name="bateria_canal_descripcion">Aviso cuando la batería baja del 15 %</string>
+    <string name="bateria_canal_descripcion">Aviso cuando la batería baja del %1$d %%</string>
+
+    <!-- Alerta por SMS cuando la batería esté baja -->
+    <string name="alerta_sms_titulo">Alerta de batería baja</string>
+    <string name="alerta_sms_telefono_hint">Teléfono de aviso</string>
+    <string name="alerta_sms_umbral_hint">Umbral de aviso (%)</string>
+    <string name="alerta_sms_umbral_invalido">Introduce un umbral entre %1$d %% y %2$d %%</string>
+    <string name="alerta_sms_activar">Activar SMS de alerta</string>
+    <string name="alerta_sms_telefono_invalido">Introduce un teléfono válido (9 a 15 dígitos, con + opcional)</string>
+    <string name="alerta_sms_activada">Alerta por SMS activada</string>
+    <string name="alerta_sms_desactivada">Alerta por SMS desactivada</string>
+    <string name="alerta_sms_permiso_denegado">Sin permiso para enviar SMS: la alerta queda desactivada</string>
+    <string name="alerta_sms_mensaje">Batería baja. Recarga el dispositivo antes de que se agote la batería para que te tenga informado de las tomas.</string>
+    <string name="alerta_sms_enviado">SMS de alerta enviado a %1$s</string>
+    <string name="alerta_sms_error_envio">No se pudo enviar el SMS de alerta</string>
+    <string name="alerta_sms_sin_permiso">No hay permiso para enviar el SMS de alerta</string>
 </resources>

@@ -17,6 +17,15 @@ public final class Sesion {
     private static final String K_LETRA = "escalaLetra";
     private static final String K_NOTIF = "notificaciones";
     private static final String K_TEMA = "tema";
+    private static final String K_SMS_ACTIVO = "smsAlertaActivo";
+    private static final String K_TELEFONO_AVISO = "telefonoAviso";
+    private static final String K_UMBRAL_BATERIA = "umbralBateria";
+
+    /** Umbral por defecto (en porcentaje) para avisar de batería baja. */
+    public static final int UMBRAL_BATERIA_DEFECTO = 15;
+    /** Límites permitidos para el umbral configurable de batería baja. */
+    public static final int UMBRAL_BATERIA_MIN = 5;
+    public static final int UMBRAL_BATERIA_MAX = 50;
 
     public static final int TEMA_SISTEMA = 0;
     public static final int TEMA_CLARO = 1;
@@ -86,5 +95,33 @@ public final class Sesion {
 
     public static void setTema(Context contexto, int tema) {
         prefs(contexto).edit().putInt(K_TEMA, tema).apply();
+    }
+
+    // --- Preferencias de la alerta por SMS de batería baja ---
+
+    public static boolean smsAlertaActiva(Context contexto) {
+        return prefs(contexto).getBoolean(K_SMS_ACTIVO, false);
+    }
+
+    public static void setSmsAlertaActiva(Context contexto, boolean activa) {
+        prefs(contexto).edit().putBoolean(K_SMS_ACTIVO, activa).apply();
+    }
+
+    public static String telefonoAviso(Context contexto) {
+        return prefs(contexto).getString(K_TELEFONO_AVISO, "");
+    }
+
+    public static void setTelefonoAviso(Context contexto, String telefono) {
+        prefs(contexto).edit().putString(K_TELEFONO_AVISO, telefono == null ? "" : telefono).apply();
+    }
+
+    public static int umbralBateria(Context contexto) {
+        int umbral = prefs(contexto).getInt(K_UMBRAL_BATERIA, UMBRAL_BATERIA_DEFECTO);
+        return Math.max(UMBRAL_BATERIA_MIN, Math.min(UMBRAL_BATERIA_MAX, umbral));
+    }
+
+    public static void setUmbralBateria(Context contexto, int umbral) {
+        int acotado = Math.max(UMBRAL_BATERIA_MIN, Math.min(UMBRAL_BATERIA_MAX, umbral));
+        prefs(contexto).edit().putInt(K_UMBRAL_BATERIA, acotado).apply();
     }
 }

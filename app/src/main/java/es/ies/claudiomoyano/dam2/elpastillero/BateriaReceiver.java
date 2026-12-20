@@ -12,6 +12,8 @@ import android.content.pm.PackageManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.SystemClock;
+import android.telephony.SmsManager;
+import android.text.TextUtils;
 import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
@@ -20,8 +22,9 @@ import androidx.core.content.ContextCompat;
 
 /**
  * Recibe el aviso de batería baja del sistema ({@link Intent#ACTION_BATTERY_LOW})
- * y comprueba el nivel real de la batería. Si es inferior al 15 %, muestra un
- * aviso al usuario (Toast y notificación).
+ * y comprueba el nivel real de la batería. Si es inferior al umbral configurado
+ * (15 % por defecto), muestra un aviso al usuario (Toast y notificación) y, si
+ * la alerta SMS está activada, envía un SMS al teléfono configurado.
  *
  * <p>También se registra dinámicamente para {@link Intent#ACTION_BATTERY_CHANGED}
  * mientras hay una actividad visible, de modo que el aviso aparece aunque el
@@ -30,8 +33,8 @@ import androidx.core.content.ContextCompat;
  */
 public class BateriaReceiver extends BroadcastReceiver {
 
-    /** Porcentaje por debajo del cual se avisa al usuario. */
-    public static final int UMBRAL_BATERIA_BAJA = 15;
+    /** Porcentaje por defecto por debajo del cual se avisa al usuario. */
+    public static final int UMBRAL_BATERIA_BAJA = Sesion.UMBRAL_BATERIA_DEFECTO;
 
     private static final String CANAL_ID = "bateria_baja";
     private static final int NOTIFICACION_ID = 2001;
@@ -86,7 +89,8 @@ public class BateriaReceiver extends BroadcastReceiver {
         }
 
         int porcentaje = Math.round(nivel * 100f / escala);
-        if (porcentaje >= UMBRAL_BATERIA_BAJA) {
+        int umbral = Sesion.umbralBateria(context);
+        if (porcentaje >= umbral) {
             avisada = false;
             return;
         }
@@ -111,6 +115,8 @@ public class BateriaReceiver extends BroadcastReceiver {
 
         Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show();
 
+        enviarSmsAlerta(context);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(context,
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -127,7 +133,8 @@ public class BateriaReceiver extends BroadcastReceiver {
                 CANAL_ID,
                 context.getString(R.string.bateria_canal_nombre),
                 NotificationManager.IMPORTANCE_HIGH);
-        canal.setDescription(context.getString(R.string.bateria_canal_descripcion));
+        canal.setDescription(context.getString(R.string.bateria_canal_descripcion,
+                Sesion.umbralBateria(context)));
         gestor.createNotificationChannel(canal);
 
         NotificationCompat.Builder notificacion =
@@ -139,5 +146,48 @@ public class BateriaReceiver extends BroadcastReceiver {
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
                         .setCategory(NotificationCompat.CATEGORY_STATUS).setAutoCancel(true);
         NotificationManagerCompat.from(context).notify(NOTIFICACION_ID, notificacion.build());
+    }
+
+    /**
+     * Envía el SMS de alerta si la función está activada y hay un teléfono
+     * configurado. Comprueba en tiempo de ejecución que el permiso
+     * {@code SEND_SMS} sigue concedido antes de usarlo.
+     */
+    private static void enviarSmsAlerta(Context context) {
+        if (!Sesion.smsAlertaActiva(context)) {
+            return;
+        }
+
+        String telefono = Sesion.telefonoAviso(context);
+        if (TextUtils.isEmpty(telefono)) {
+            return;
+        }
+
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(context, R.string.alerta_sms_sin_permiso, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        SmsManager smsManager;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            smsManager = context.getSystemService(SmsManager.class);
+        } else {
+            smsManager = SmsManager.getDefault();
+        }
+        if (smsManager == null) {
+            Toast.makeText(context, R.string.alerta_sms_error_envio, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        try {
+            smsManager.sendTextMessage(telefono, null,
+                    context.getString(R.string.alerta_sms_mensaje), null, null);
+            Toast.makeText(context,
+                    context.getString(R.string.alerta_sms_enviado, telefono),
+                    Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) {
+            Toast.makeText(context, R.string.alerta_sms_error_envio, Toast.LENGTH_LONG).show();
+        }
     }
 }

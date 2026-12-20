@@ -5,14 +5,22 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.List;
 
@@ -30,6 +38,16 @@ public class MainActivity extends BaseActivity {
     private long idUsuario = -1;
     private MedicamentoReposity medicamentoReposity;
     private TomaReposity tomaReposity;
+
+    // Resultado de la solicitud del permiso SEND_SMS: la alerta solo queda
+    // activa si el usuario concede el permiso.
+    private final ActivityResultLauncher<String> permisoSmsLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), concedido -> {
+                Sesion.setSmsAlertaActiva(this, concedido);
+                Toast.makeText(this,
+                        concedido ? R.string.alerta_sms_activada : R.string.alerta_sms_permiso_denegado,
+                        concedido ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,6 +91,7 @@ public class MainActivity extends BaseActivity {
         tomas.setOnClickListener(v -> abrirTomas());
         citas.setOnClickListener(v -> abrirCitas());
         temperatura.setOnClickListener(v ->abrirTiempo());
+        findViewById(R.id.btnAlertaSms).setOnClickListener(v -> mostrarDialogoAlertaSms());
 
         navigationView.setNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
@@ -100,6 +119,75 @@ public class MainActivity extends BaseActivity {
             drawerLayout.closeDrawers();
             return true;
         });
+    }
+
+    /**
+     * Diálogo para configurar el teléfono de aviso, el umbral de batería baja
+     * y el interruptor de la alerta por SMS.
+     */
+    private void mostrarDialogoAlertaSms() {
+        View vista = getLayoutInflater().inflate(R.layout.dialog_alerta_sms, null);
+        EditText etTelefono = vista.findViewById(R.id.etTelefonoAviso);
+        EditText etUmbral = vista.findViewById(R.id.etUmbralAviso);
+        SwitchMaterial swActivar = vista.findViewById(R.id.swActivarSms);
+
+        etTelefono.setText(Sesion.telefonoAviso(this));
+        etUmbral.setText(String.valueOf(Sesion.umbralBateria(this)));
+        swActivar.setChecked(Sesion.smsAlertaActiva(this));
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(R.string.alerta_sms_titulo)
+                .setView(vista)
+                .setNegativeButton(R.string.cancelar, null)
+                .setPositiveButton(R.string.guardar, null)
+                .create();
+
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String telefono = etTelefono.getText().toString().trim();
+                    boolean activar = swActivar.isChecked();
+
+                    int umbral;
+                    try {
+                        umbral = Integer.parseInt(etUmbral.getText().toString().trim());
+                    } catch (NumberFormatException e) {
+                        umbral = -1;
+                    }
+                    if (umbral < Sesion.UMBRAL_BATERIA_MIN || umbral > Sesion.UMBRAL_BATERIA_MAX) {
+                        etUmbral.setError(getString(R.string.alerta_sms_umbral_invalido,
+                                Sesion.UMBRAL_BATERIA_MIN, Sesion.UMBRAL_BATERIA_MAX));
+                        return;
+                    }
+
+                    if (activar && !telefono.matches("^\\+?[0-9]{9,15}$")) {
+                        etTelefono.setError(getString(R.string.alerta_sms_telefono_invalido));
+                        return;
+                    }
+
+                    Sesion.setTelefonoAviso(MainActivity.this, telefono);
+                    Sesion.setUmbralBateria(MainActivity.this, umbral);
+
+                    if (!activar) {
+                        Sesion.setSmsAlertaActiva(MainActivity.this, false);
+                        dialogo.dismiss();
+                        Toast.makeText(MainActivity.this,
+                                R.string.alerta_sms_desactivada, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    dialogo.dismiss();
+                    if (ContextCompat.checkSelfPermission(MainActivity.this,
+                            Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                        Sesion.setSmsAlertaActiva(MainActivity.this, true);
+                        Toast.makeText(MainActivity.this,
+                                R.string.alerta_sms_activada, Toast.LENGTH_SHORT).show();
+                    } else {
+                        // No se activa hasta que el launcher reciba el permiso concedido.
+                        Sesion.setSmsAlertaActiva(MainActivity.this, false);
+                        permisoSmsLauncher.launch(Manifest.permission.SEND_SMS);
+                    }
+                }));
+        dialogo.show();
     }
 
     @Override

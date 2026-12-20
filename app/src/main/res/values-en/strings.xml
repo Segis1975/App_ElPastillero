@@ -67,6 +67,7 @@
     <string name="main_ir_tomas">View doses</string>
     <string name="main_ir_citas">View appointments</string>
     <string name="main_sin_datos">No data yet</string>
+    <string name="main_alerta_sms">Set up SMS alert</string>
 
     <!-- Medicines -->
     <string name="med_titulo">Medicines</string>
@@ -306,5 +307,20 @@
     <string name="bateria_baja_titulo">Low battery</string>
     <string name="bateria_baja_aviso">Low battery (%1$d%%). Please connect the charger.</string>
     <string name="bateria_canal_nombre">Battery alerts</string>
-    <string name="bateria_canal_descripcion">Alert when the battery drops below 15%</string>
+    <string name="bateria_canal_descripcion">Alert when the battery drops below %1$d%%</string>
+
+    <!-- SMS alert when the battery is low -->
+    <string name="alerta_sms_titulo">Low battery alert</string>
+    <string name="alerta_sms_telefono_hint">Alert phone number</string>
+    <string name="alerta_sms_umbral_hint">Alert threshold (%)</string>
+    <string name="alerta_sms_umbral_invalido">Enter a threshold between %1$d%% and %2$d%%</string>
+    <string name="alerta_sms_activar">Enable SMS alert</string>
+    <string name="alerta_sms_telefono_invalido">Enter a valid phone number (9 to 15 digits, optional +)</string>
+    <string name="alerta_sms_activada">SMS alert enabled</string>
+    <string name="alerta_sms_desactivada">SMS alert disabled</string>
+    <string name="alerta_sms_permiso_denegado">No permission to send SMS: the alert is disabled</string>
+    <string name="alerta_sms_mensaje">Low battery. Charge the device before the battery runs out so it can keep you informed about your medication doses.</string>
+    <string name="alerta_sms_enviado">Alert SMS sent to %1$s</string>
+    <string name="alerta_sms_error_envio">Could not send the alert SMS</string>
+    <string name="alerta_sms_sin_permiso">No permission to send the alert SMS</string>
 </resources>
