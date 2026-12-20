@@ -1,7 +1,6 @@
 package es.ies.claudiomoyano.dam2.elpastillero;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
@@ -32,9 +31,6 @@ import androidx.core.content.ContextCompat;
  * manualmente en un emulador).</p>
  */
 public class BateriaReceiver extends BroadcastReceiver {
-
-    /** Porcentaje por defecto por debajo del cual se avisa al usuario. */
-    public static final int UMBRAL_BATERIA_BAJA = Sesion.UMBRAL_BATERIA_DEFECTO;
 
     private static final String CANAL_ID = "bateria_baja";
     private static final int NOTIFICACION_ID = 2001;
@@ -169,12 +165,7 @@ public class BateriaReceiver extends BroadcastReceiver {
             return;
         }
 
-        SmsManager smsManager;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            smsManager = context.getSystemService(SmsManager.class);
-        } else {
-            smsManager = SmsManager.getDefault();
-        }
+        SmsManager smsManager = obtenerSmsManager(context);
         if (smsManager == null) {
             Toast.makeText(context, R.string.alerta_sms_error_envio, Toast.LENGTH_LONG).show();
             return;
@@ -189,5 +180,18 @@ public class BateriaReceiver extends BroadcastReceiver {
         } catch (RuntimeException e) {
             Toast.makeText(context, R.string.alerta_sms_error_envio, Toast.LENGTH_LONG).show();
         }
+    }
+
+    /**
+     * Obtiene el servicio de SMS. En Android 12 o superior se usa el servicio
+     * del sistema; en versiones anteriores hay que usar el método estático,
+     * que está obsoleto pero sigue siendo la única alternativa disponible.
+     */
+    @SuppressWarnings("deprecation")
+    private static SmsManager obtenerSmsManager(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return context.getSystemService(SmsManager.class);
+        }
+        return SmsManager.getDefault();
     }
 }

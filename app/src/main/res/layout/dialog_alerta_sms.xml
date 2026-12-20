@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/margen_grande">
+
+    <EditText
+        android:id="@+id/etTelefonoAviso"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:autofillHints="phone"
+        android:hint="@string/alerta_sms_telefono_hint"
+        android:inputType="phone"
+        android:maxLines="1"
+        android:minHeight="48dp"
+        tools:ignore="VisualLintTextFieldSize" />
+
+    <EditText
+        android:id="@+id/etUmbralAviso"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margen_pequeno"
+        android:autofillHints="name"
+        android:hint="@string/alerta_sms_umbral_hint"
+        android:inputType="number"
+        android:maxLength="2"
+        android:maxLines="1"
+        android:minHeight="48dp"
+        tools:ignore="VisualLintTextFieldSize" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/swActivarSms"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margen"
+        android:text="@string/alerta_sms_activar"
+        tools:ignore="VisualLintButtonSize" />
+
+</LinearLayout>
